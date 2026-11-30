@@ -371,3 +371,4 @@ pre.logs {
 [data-theme=dark] .banner { background: #3a2121; border-color: #5a2c2b; color: #f0a9a7; }
 .theme-toggle { color: var(--muted); }
 [data-theme=dark] :is(.state-label.unknown, .modal-status.unknown) { color: var(--muted); }
+.overview-grid:not(.services-focus) .service-row.extra { display: none; }

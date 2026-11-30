@@ -210,6 +210,7 @@ function renderServices(list) {
       row.addEventListener('click', () => openService(i));
       root.append(row);
     }
+    row.classList.toggle('extra', i >= 5 && s.status === 'active'); // Overview shows 5, plus any that are down
     const sub = s.status !== 'active' && s.detail ? s.detail : s.sub || `${s.type} · ${s.target}`;
     row.innerHTML = logo(s.name, s.icon, s.color) +
       `<span class="service-text"><strong>${esc(s.name)}</strong><small>${esc(sub)}</small></span>` +
