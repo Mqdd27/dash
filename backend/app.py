@@ -64,7 +64,10 @@ async def auth(request: Request, call_next):
         given = request.headers.get("authorization", "")[len("Bearer "):]
         if not hmac.compare_digest(given.encode(), TOKEN.encode()):
             return JSONResponse({"error": "unauthorized"}, status_code=401)
-    return await call_next(request)
+    resp = await call_next(request)
+    # dashboard is live data + small assets: never let a browser or Cloudflare serve a stale copy
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
 
 
 @app.get("/api/stats")
