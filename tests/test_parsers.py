@@ -93,7 +93,11 @@ def _bat(tmp, name, now, full, status):
 def test_battery_two_packs(tmp_path):
     _bat(tmp_path, "BAT0", 20, 100, "Not charging")
     _bat(tmp_path, "BAT1", 60, 100, "Charging")
-    assert read_battery(str(tmp_path)) == {"percent": 40.0, "status": "Charging"}
+    (tmp_path / "BAT1" / "power_now").write_text("20")  # µW; both packs: 200 - 80 = 120 µWh to fill at 20 µW = 6 h
+    b = read_battery(str(tmp_path))
+    assert (b["percent"], b["status"]) == (40.0, "Charging")
+    assert [(p["name"], p["percent"], p["status"]) for p in b["packs"]] == [("BAT0", 20.0, "Not charging"), ("BAT1", 60.0, "Charging")]
+    assert b["time_left"] == 6 * 3600
 
 
 # ---------------- github

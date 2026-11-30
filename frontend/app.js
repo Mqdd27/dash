@@ -133,8 +133,9 @@ const RES_COLORS = { CPU: '#70a994', Memory: '#8b9dc5', Swap: '#9bb3a8', Storage
 function resource(id, name, ic, pct, valueText, detail, right, lvl, color) {
   let r = document.getElementById(id);
   if (!r) {
-    r = document.createElement('div');
+    r = document.createElement('button');
     r.className = 'resource'; r.id = id;
+    r.addEventListener('click', () => openResource(id));
     r.innerHTML = `<span class="resource-icon">${icon(ic, 17)}</span><div class="resource-content">` +
       '<div class="resource-title"><strong></strong><span></span></div><div class="progress-track"><div></div></div>' +
       '<div class="resource-detail"><span class="d"></span><span class="r"></span></div></div>';
@@ -249,8 +250,8 @@ async function openService(i) {
     pre.scrollTop = pre.scrollHeight;
   } catch (e) { pre.textContent = 'Could not load logs: ' + e.message; }
 }
-$('.modal-close').addEventListener('click', () => $('#svc-dialog').close());
-$('#svc-dialog').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }); // backdrop
+$$('.modal-close').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+$$('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === e.currentTarget) d.close(); })); // backdrop
 
 // ---- top apps, with a sparkline from the values seen in this browser session
 let topSort = 'cpu', lastTop = null;
@@ -292,8 +293,10 @@ async function poll() {
     if (d.updated) {
       lastOk = Date.now(); lastAge = d.age;
       renderServer(d.system);
+      lastSys = d.system;
       renderServices(d.services);
       renderTop(d.top, true);
+      if ($('#res-dialog').open) fillResource();
       $('#apps-foot').textContent = `${plural(d.top.count, 'process')} running · ${gib(d.system.ram.used)} GB memory in use`;
       $('#auth').hidden = true;
     }
@@ -486,3 +489,60 @@ function renderTorrents(d) {
     stat('up', speed(d.up), 'Upload speed');
 }
 setInterval(() => { if (tab === 'torrents') loadTab(true); }, 5000); // live while the tab is open
+
+// ---- resource detail dialog (htop-style), live while open
+let lastSys = null, openRes = null;
+const barColor = (p, base) => (p >= META.crit ? 'var(--crit)' : p >= META.warn ? 'var(--warn)' : base);
+const meter = (parts) => `<div class="meter">${parts.map(([pct, color, label]) =>
+  `<i style="width:${Math.max(0, Math.min(100, pct))}%;background:${color}" title="${esc(label || '')}"></i>`).join('')}</div>`;
+const facts = (rows) => `<dl>${rows.filter(([, v]) => v != null && v !== '').map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+const procList = (rows, key, title) => `<h3>${title}</h3><div class="proc-list">${rows.map((p) =>
+  `<div><span>${esc(p.name)}</span>${meter([[p[key], RES_COLORS[key === 'cpu' ? 'CPU' : 'Memory']]])}<b>${p[key].toFixed(1)}%</b></div>`).join('')}</div>`;
+
+function openResource(id) {
+  openRes = id;
+  fillResource();
+  $('#res-dialog').showModal();
+}
+function fillResource() {
+  const s = lastSys, id = openRes, top = lastTop;
+  if (!s || !id) return;
+  let h = '';
+  if (id === 'r-cpu') {
+    const c = s.cpu;
+    h = `<h2>CPU <span>${Math.round(c.percent)}%</span></h2><p class="modal-sub">${esc(s.cpu_model || 'Processor')} · ${c.cores.length} threads${c.mhz ? ` · ${(c.mhz / 1000).toFixed(2)} GHz` : ''}</p>` +
+      '<div class="core-grid">' + c.cores.map((p, i) =>
+        `<div class="core"><span>${i}</span>${meter([[p, barColor(p, RES_COLORS.CPU)]])}<b>${p.toFixed(1)}%</b></div>`).join('') + '</div>' +
+      facts([['Load average', s.load.join(' · ')], ['Package temperature', c.temp != null ? c.temp + '°C' : null],
+        ['Core temperatures', c.core_temps?.length ? c.core_temps.map((t) => `${t.temp}°`).join(' · ') : null],
+        ['Max frequency', c.max_mhz ? (c.max_mhz / 1000).toFixed(2) + ' GHz' : null]]) +
+      (top ? procList(top.cpu, 'cpu', 'Top processes') : '');
+  } else if (id === 'r-ram') {
+    const r = s.ram, pc = (b) => (b / r.total) * 100;
+    const split = r.cached || r.buffers;
+    h = `<h2>Memory <span>${Math.round(r.percent)}%</span></h2><p class="modal-sub">${gib(r.used)} GB used of ${gib(r.total)} GB · ${gib(r.available)} GB available</p>` +
+      meter(split ? [[pc(r.apps), RES_COLORS.Memory, 'Apps'], [pc(r.buffers), '#7fb0c9', 'Buffers'], [pc(r.cached), '#d4b56f', 'Cache']]
+        : [[r.percent, RES_COLORS.Memory, 'Used']]) +
+      (split ? `<div class="legend"><span><i style="background:${RES_COLORS.Memory}"></i>Apps ${mem(r.apps)}</span><span><i style="background:#7fb0c9"></i>Buffers ${mem(r.buffers)}</span><span><i style="background:#d4b56f"></i>Cache ${mem(r.cached)}</span></div>` : '') +
+      facts([['Used (not reclaimable)', mem(r.used)], ['Available', mem(r.available)], ['Total', mem(r.total)]]) +
+      (top ? procList(top.mem, 'mem', 'Top processes') : '');
+  } else if (id === 'r-swap') {
+    const w = s.swap;
+    h = `<h2>Swap <span>${w.total ? Math.round(w.percent) + '%' : '—'}</span></h2><p class="modal-sub">${w.total ? 'Disk space used when memory runs out' : 'No swap configured'}</p>` +
+      (w.total ? meter([[w.percent, barColor(w.percent, RES_COLORS.Swap)]]) + facts([['Used', mem(w.used)], ['Free', mem(w.free)], ['Total', mem(w.total)]]) : '');
+  } else if (id.startsWith('r-disk')) {
+    const i = +id.slice(6), d = s.disks[i], name = i ? `Storage ${i + 1}` : 'Storage';
+    h = `<h2>${name} <span>${d.error ? '—' : Math.round(d.percent) + '%'}</span></h2><p class="modal-sub">${esc(d.label)} · ${esc(d.path)}</p>` +
+      (d.error ? `<p class="error">${esc(d.error)}</p>` : meter([[d.percent, barColor(d.percent, RES_COLORS.Storage)]]) +
+        facts([['Used', size(d.used)], ['Free', size(d.free)], ['Total', size(d.total)], ['Device', esc(d.device)], ['Filesystem', esc(d.fstype)], ['Mounted at', esc(d.path)]]));
+  } else if (id === 'r-bat' && s.battery) {
+    const b = s.battery;
+    const left = b.time_left ? `${dur(b.time_left)} ${b.status === 'Charging' ? 'until full' : 'remaining'}` : null;
+    h = `<h2>Battery <span>${Math.round(b.percent)}%</span></h2><p class="modal-sub">${esc(b.status)}${left ? ' · ' + left : ''}</p>` +
+      meter([[b.percent, RES_COLORS.Battery]]) +
+      (b.packs?.length > 1 ? '<h3>Packs</h3><div class="proc-list">' + b.packs.map((p) =>
+        `<div><span>${esc(p.name)} · ${esc(p.status)}</span>${meter([[p.percent, RES_COLORS.Battery]])}<b>${p.percent}%</b></div>`).join('') + '</div>' : '') +
+      facts([['Power draw', b.watts ? b.watts + ' W' : null], ['Time left', left]]);
+  }
+  $('#res-dialog-body').innerHTML = h;
+}

@@ -380,3 +380,24 @@ pre.logs {
 #tor-speed { display: flex; align-items: center; gap: 3px; }
 .torrent .rates { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
 .activity-section.off { display: none; }
+
+/* resource rows are buttons that open the detail dialog */
+button.resource { width: 100%; text-align: left; border-radius: 8px; padding: 6px 8px; margin: 0 -8px 5px; width: calc(100% + 16px); }
+button.resource:hover { background: var(--line-soft); }
+.res-modal { width: 600px; }
+.res-modal h2 span { color: var(--muted); font-weight: 600; margin-left: 6px; }
+.res-modal h3 { font: 700 13px "Manrope"; color: var(--heading); margin: 18px 0 8px; }
+.res-modal dl { margin: 14px 0 0; }
+.meter { display: flex; height: 8px; border-radius: 4px; background: var(--line-soft); overflow: hidden; margin-top: 14px; }
+.meter i { display: block; height: 100%; transition: width .4s ease; }
+.core-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 22px; margin-top: 12px; }
+.core, .proc-list > div { display: grid; grid-template-columns: 18px 1fr 46px; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.core .meter, .proc-list .meter { margin: 0; height: 6px; }
+.core b, .proc-list b { font-weight: 500; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+.proc-list { display: grid; gap: 7px; }
+.proc-list > div { grid-template-columns: 150px 1fr 50px; }
+.proc-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.legend span { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 8px; height: 8px; border-radius: 2px; }
+@media (max-width: 700px) { .core-grid { grid-template-columns: 1fr; } .proc-list > div { grid-template-columns: 100px 1fr 46px; } }

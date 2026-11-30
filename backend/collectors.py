@@ -40,21 +40,31 @@ def _read(d, name):
 
 def read_battery(base="/sys/class/power_supply"):
     """Combined battery %. The T480 has two packs (BAT0 + BAT1), so sum energy across all."""
-    now = full = 0
-    statuses = []
+    now = full = power = 0
+    statuses, packs = [], []
     for b in sorted(glob.glob(os.path.join(base, "BAT*"))):
         for n, f in (("energy_now", "energy_full"), ("charge_now", "charge_full")):
             vn, vf = _read(b, n), _read(b, f)
             if vn and vf:
                 now, full = now + int(vn), full + int(vf)
+                packs.append({"name": os.path.basename(b), "percent": round(int(vn) * 100 / int(vf), 1)})
                 break
         s = _read(b, "status")
         if s:
             statuses.append(s)
+        if packs and packs[-1]["name"] == os.path.basename(b):
+            packs[-1]["status"] = s or "Unknown"
+        pw = _read(b, "power_now")  # µW, only on energy_* batteries
+        if pw and pw.isdigit():
+            power += int(pw)
     if full:
         status = next((s for s in ("Charging", "Discharging") if s in statuses),
                       statuses[0] if statuses else "Unknown")
-        return {"percent": round(now * 100 / full, 1), "status": status}
+        out = {"percent": round(now * 100 / full, 1), "status": status, "packs": packs,
+               "watts": round(power / 1e6, 1) if power else None}
+        if power and status in ("Charging", "Discharging"):  # energy (µWh) / power (µW) = hours
+            out["time_left"] = round((now if status == "Discharging" else full - now) / power * 3600)
+        return out
     b = psutil.sensors_battery() if hasattr(psutil, "sensors_battery") else None
     if b is None:
         return None
@@ -70,7 +80,9 @@ def disk(label, path):
         u = psutil.disk_usage(path)
     except OSError as e:
         return {**out, "error": e.strerror or "unreadable"}
-    return {**out, "percent": u.percent, "used": u.used, "total": u.total}
+    part = next((p for p in psutil.disk_partitions() if p.mountpoint == path), None)
+    return {**out, "percent": u.percent, "used": u.used, "total": u.total, "free": u.free,
+            "device": part.device if part else None, "fstype": part.fstype if part else None}
 
 
 @lru_cache(maxsize=None)
@@ -91,6 +103,11 @@ def host_info():
     return {"os": os_name, "machine": _read("/sys/class/dmi/id", "product_version") or "", "cpu_model": cpu}
 
 
+def core_temps():
+    t = psutil.sensors_temperatures() if hasattr(psutil, "sensors_temperatures") else {}
+    return [{"label": x.label, "temp": round(x.current)} for x in t.get("coretemp", []) if x.label.startswith("Core")]
+
+
 def cpu_temp():
     t = psutil.sensors_temperatures() if hasattr(psutil, "sensors_temperatures") else {}
     for key in ("coretemp", "k10temp", "thinkpad", "acpitz"):
@@ -107,9 +124,14 @@ def system(cfg):
         "uptime": time.time() - psutil.boot_time(),
         "load": [round(x, 2) for x in os.getloadavg()],
         **host_info(),
-        "cpu": {"percent": round(sum(cores) / len(cores), 1), "cores": cores, "temp": cpu_temp()},
-        "ram": {"percent": vm.percent, "used": vm.total - vm.available, "total": vm.total},
-        "swap": {"percent": sw.percent, "used": sw.used, "total": sw.total},
+        "cpu": {"percent": round(sum(cores) / len(cores), 1), "cores": cores, "temp": cpu_temp(),
+                "core_temps": core_temps(), "mhz": round(f.current) if (f := psutil.cpu_freq()) else None,
+                "max_mhz": round(f.max) if f and f.max else None},
+        # htop-style split: used (apps) / buffers / cache; buffers+cached are 0 where not reported
+        "ram": {"percent": vm.percent, "used": vm.total - vm.available, "total": vm.total, "available": vm.available,
+                "apps": max(0, vm.total - vm.free - vm.buffers - vm.cached) if hasattr(vm, "cached") else vm.total - vm.available,
+                "buffers": getattr(vm, "buffers", 0), "cached": getattr(vm, "cached", 0)},
+        "swap": {"percent": sw.percent, "used": sw.used, "total": sw.total, "free": sw.free},
         "disks": [disk(d["label"], d["path"]) for d in cfg.get("disks", [])],
         "battery": read_battery(),
     }

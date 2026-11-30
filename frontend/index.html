@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 <script>/* before paint: no light flash for dark users */
 try { var t = localStorage.getItem('dashTheme'); } catch (e) {}
 document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -140,6 +140,10 @@ document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme
   <div id="svc-dialog-body"></div>
   <pre class="logs" id="svc-logs">Loading logs…</pre>
 </dialog>
-<script src="app.js?v=11"></script>
+<dialog id="res-dialog" class="modal res-modal" aria-label="Resource details">
+  <button class="icon-button modal-close" aria-label="Close dialog" data-icon="close"></button>
+  <div id="res-dialog-body"></div>
+</dialog>
+<script src="app.js?v=12"></script>
 </body>
 </html>
