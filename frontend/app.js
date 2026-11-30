@@ -418,7 +418,13 @@ setInterval(() => { delete tabCache.gh; delete tabCache.kantong; delete tabCache
 
 // ---- contribution activity (selected month), in the design's activity-row style
 const monthInput = $('#month');
-monthInput.value = monthInput.max = nowMonth();
+{ // last 12 months, newest first (same span as the heatmap)
+  const [y, m] = nowMonth().split('-').map(Number);
+  monthInput.innerHTML = Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(Date.UTC(y, m - 1 - i, 1)), ym = d.toISOString().slice(0, 7);
+    return `<option value="${ym}">${monthName(ym)}</option>`;
+  }).join('');
+}
 let actData = null;
 async function loadActivity() {
   const month = monthInput.value || nowMonth();
@@ -454,7 +460,7 @@ function renderActivity() {
   el.innerHTML = `<div class="activity-date">${monthName(g.month).toUpperCase()}</div>` +
     (rows.length ? rows.join('') : `<p class="empty" style="padding-bottom:18px">No ${filter === 'all' ? 'contribution activity' : 'matching activity'} in ${monthName(g.month)}.</p>`);
 }
-monthInput.addEventListener('change', () => monthInput.value && loadActivity());
+monthInput.addEventListener('change', loadActivity);
 $('#act-filter').addEventListener('change', renderActivity);
 loadActivity();
 
