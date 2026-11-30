@@ -1,6 +1,46 @@
 'use strict';
-const $ = (s) => document.querySelector(s);
+const $ = (s, root = document) => root.querySelector(s);
+const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---- icons (stroke paths from the design)
+const ICONS = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  server: '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01M16 6.5h2M16 17.5h2"/>',
+  layers: '<path d="m12 3 10 5-10 5L2 8l10-5Z"/><path d="m2 12 10 5 10-5M2 16l10 5 10-5"/>',
+  activity: '<path d="M2 12h5l3-8 4 16 3-8h5"/>',
+  arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
+  chevron: '<path d="m8 10 4 4 4-4"/>',
+  refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1"/>',
+  external: '<path d="M14 3h7v7m0-7L10 14M10 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-5"/>',
+  cpu: '<rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>',
+  ram: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10v4m5-4v4m5-4v4M7 18v3m5-3v3m5-3v3"/>',
+  disk: '<path d="m5 4-3 10v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5L19 4Z"/><path d="M2 14h20m-6 3h.01m3 0h.01"/>',
+  battery: '<rect x="2" y="6" width="18" height="12" rx="2"/><path d="M23 10v4M6 10v4m4-4v4m4-4v4"/>',
+  github: '<path d="M9 19c-5 1-5-3-7-3m14 6v-4a4 4 0 0 0-1-3c4 0 7-2 7-6a5 5 0 0 0-2-4 5 5 0 0 0 0-4s-2 0-4 2a14 14 0 0 0-8 0C6 1 4 1 4 1a5 5 0 0 0 0 4 5 5 0 0 0-2 4c0 4 3 6 7 6a4 4 0 0 0-1 3v4"/>',
+  branch: '<circle cx="6" cy="5" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="19" r="2"/><path d="M6 7v10m0-4c8 0 12-1 12-5"/>',
+  commit: '<circle cx="12" cy="12" r="4"/><path d="M2 12h6m8 0h6"/>',
+  pr: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M6 7v10m12 0V8a3 3 0 0 0-3-3h-3m3-3-3 3 3 3"/>',
+  issue: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="1.5"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  wallet: '<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18m-6 4h6v4h-6Z"/>',
+  cloud: '<path d="M6 18h13a4 4 0 0 0 0-8 6 6 0 0 0-11-2 5 5 0 0 0-2 10Z"/>',
+  shield: '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/>',
+};
+const icon = (name, size = 19, sw = 1.65) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
+$$('[data-icon]').forEach((el) => { el.innerHTML = icon(el.dataset.icon, +el.dataset.size || 19); });
+
+// tinted tile: service logo, app logo
+const TINTS = ['#ee965b', '#d67b7a', '#68717c', '#8a7bc4', '#e6a04b', '#7689e4', '#489b78', '#b7a07b'];
+const tint = (name) => TINTS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % TINTS.length];
+function logo(name, kind, color, cls = 'service-logo') {
+  color = color || tint(name);
+  const inner = kind === 'dots' ? `<span class="tailscale">${'<i></i>'.repeat(9)}</span>`
+    : ICONS[kind] ? icon(kind, cls === 'app-logo' ? 17 : 22, 1.8) : esc(name.trim()[0]?.toUpperCase() || '?');
+  return `<span class="${cls}" style="color:${esc(color)};background:${esc(color)}14">${inner}</span>`;
+}
 
 // ---- auth: optional token, given once as /#token=..., kept in localStorage
 const TOKEN = (() => {
@@ -9,10 +49,9 @@ const TOKEN = (() => {
   const t = m ? decodeURIComponent(m[1]) : '';
   try { if (t) localStorage.setItem('dashToken', t); return t || localStorage.getItem('dashToken') || ''; } catch { return t; }
 })();
-
 async function api(path) {
-  const r = await fetch(path.slice(1), { // relative, so it also works under an nginx sub-path
- headers: TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {}, cache: 'no-store' });
+  const r = await fetch(path.slice(1), { // relative, so it also works under a proxy sub-path
+    headers: TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {}, cache: 'no-store' });
   if (r.status === 401) { $('#auth').hidden = false; throw new Error('unauthorized'); }
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
@@ -21,137 +60,211 @@ async function api(path) {
 // ---- formatting
 let META = { stale_after: 15, timezone: 'Asia/Jakarta', interval: 3, warn: 85, crit: 95 };
 const gib = (b) => (b / 2 ** 30).toFixed(1);
-const mem = (b) => (b == null ? '—' : b >= 2 ** 30 ? gib(b) + ' GiB' : (b / 2 ** 20).toFixed(0) + ' MiB');
+const size = (b) => (b >= 2 ** 40 ? (b / 2 ** 40).toFixed(1) + ' TB' : (b / 2 ** 30).toFixed(0) + ' GB');
+const mem = (b) => (b == null ? '—' : b >= 2 ** 30 ? gib(b) + ' GB' : (b / 2 ** 20).toFixed(0) + ' MB');
 function dur(s) {
   if (s == null) return '—';
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
-  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m` : `${Math.floor(s)}s`;
+  return d ? `${d}d ${h}h ${m}m` : h ? `${h}h ${m}m` : m ? `${m}m` : `${Math.floor(s)}s`;
 }
 const fmtTime = (epoch, opts) => new Intl.DateTimeFormat('en-GB', { timeZone: META.timezone, ...opts }).format(new Date(epoch));
 const when = (epoch) => (epoch ? fmtTime(epoch * 1000, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB' : '—');
 const level = (p) => (p >= META.crit ? 'crit' : p >= META.warn ? 'warn' : '');
+const plural = (n, w) => `${n.toLocaleString()} ${n === 1 ? w : (/s$/.test(w) ? w + 'e' : w.replace(/y$/, 'ie')) + 's'}`;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const monthName = (ym) => `${LONG_MONTHS[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
+const nowMonth = () => fmtTime(Date.now(), { year: 'numeric', month: '2-digit' }).split('/').reverse().join('-');
+const idr = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
 
-// ---- header clock + staleness (ticks every second)
+// ---- pages (sidebar nav): sections declare which pages show them via data-show
+const PAGES = ['Overview', 'Servers', 'Services', 'Activity'];
+function route() {
+  const page = PAGES.find((p) => '#' + p.toLowerCase() === location.hash) || 'Overview';
+  $$('[data-show]').forEach((el) => { el.hidden = !el.dataset.show.split(' ').includes(page); });
+  $$('.nav-item').forEach((a) => a.classList.toggle('active', a.dataset.page === page));
+  $('#grid').classList.toggle('services-focus', page === 'Services');
+  $('#page-title').textContent = $('#crumb').textContent = page;
+  document.title = `${page} · nest`;
+}
+window.addEventListener('hashchange', route);
+route();
+
+// ---- clock + staleness (ticks every second)
 let lastOk = 0, lastAge = 0;
-setInterval(tick, 1000);
 function tick() {
   $('#clock').textContent = fmtTime(Date.now(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
-  const el = $('#updated');
   if (!lastOk) return;
   const age = Math.round(lastAge + (Date.now() - lastOk) / 1000);
   const stale = age > META.stale_after;
-  el.classList.toggle('stale', stale);
-  el.textContent = stale ? `STALE · ${age}s` : `updated ${age}s ago`;
+  $('#online').classList.toggle('stale', stale);
+  $('#online span:last-child').textContent = stale ? `Stale · ${age}s` : 'Online';
+  $('#live').classList.toggle('stale', stale);
+  $('#live').lastChild.textContent = stale ? ' Stale' : ' Live';
+  const u = $('#updated');
+  u.classList.toggle('stale', stale);
+  u.textContent = stale ? `STALE · ${age}s` : age < 2 ? 'Updated just now' : `Updated ${age}s ago`;
 }
+setInterval(tick, 1000);
 tick();
 
-// ---- server stats
-function setBar(parent, id, label, pct, text, cls) {
+// ---- server strip + resources
+const RES_COLORS = { CPU: '#70a994', Memory: '#8b9dc5', Swap: '#9bb3a8', Storage: '#b7a07b', Battery: '#78a997' };
+function resource(id, name, ic, pct, valueText, detail, right, lvl, color) {
   let r = document.getElementById(id);
   if (!r) {
     r = document.createElement('div');
-    r.className = 'stat'; r.id = id;
-    r.innerHTML = '<span class="lbl"></span><div class="bar"><i></i></div><span class="val"></span>';
-    parent.append(r);
+    r.className = 'resource'; r.id = id;
+    r.innerHTML = `<span class="resource-icon">${icon(ic, 17)}</span><div class="resource-content">` +
+      '<div class="resource-title"><strong></strong><span></span></div><div class="progress-track"><div></div></div>' +
+      '<div class="resource-detail"><span class="d"></span><span class="r"></span></div></div>';
+    $('#resources').append(r);
   }
-  r.querySelector('.lbl').textContent = label;
-  const i = r.querySelector('i');
-  i.style.width = Math.min(100, pct || 0) + '%';
-  i.className = cls;
-  r.querySelector('.val').textContent = text;
+  $('strong', r).textContent = name;
+  const v = $('.resource-title > span', r);
+  v.className = lvl;
+  v.innerHTML = valueText;
+  const bar = $('.progress-track > div', r);
+  bar.style.width = Math.min(100, pct || 0) + '%';
+  bar.style.background = lvl === 'crit' ? 'var(--crit)' : lvl === 'warn' ? 'var(--warn)' : color;
+  $('.d', r).textContent = detail;
+  $('.r', r).textContent = right || '';
   return r;
 }
+const pctText = (p) => `${Math.round(p)}<small>%</small>`;
 
 function renderServer(s) {
-  const el = $('#server');
-  setBar(el, 'b-cpu', 'CPU', s.cpu.percent, s.cpu.percent.toFixed(0) + '%', level(s.cpu.percent))
+  $('#host').textContent = $('#profile-host').textContent = s.hostname;
+  $('#avatar').textContent = $('#avatar-small').textContent = (s.hostname[0] || 'M').toUpperCase();
+  $('#os').innerHTML = [s.os, s.machine, `load ${s.load.join(' ')}`].filter(Boolean).map(esc).join('<i>·</i>');
+  $('#uptime').textContent = dur(s.uptime);
+  $('#profile-sub').textContent = s.machine || 'Personal homelab';
+
+  const issues = [];
+  const cpuL = level(s.cpu.percent);
+  resource('r-cpu', 'CPU', 'cpu', s.cpu.percent, pctText(s.cpu.percent), s.cpu_model || `${s.cpu.cores.length} cores`,
+    s.cpu.temp != null ? `${s.cpu.temp}°C` : '', cpuL, RES_COLORS.CPU)
     .title = s.cpu.cores.map((c, i) => `core ${i}: ${c.toFixed(0)}%`).join('\n');
-  setBar(el, 'b-ram', 'RAM', s.ram.percent, `${gib(s.ram.used)} / ${gib(s.ram.total)} GiB`, level(s.ram.percent));
-  setBar(el, 'b-swap', 'Swap', s.swap.percent, s.swap.total ? `${gib(s.swap.used)} / ${gib(s.swap.total)} GiB` : 'none', level(s.swap.percent));
+  resource('r-ram', 'Memory', 'ram', s.ram.percent, pctText(s.ram.percent), `${gib(s.ram.used)} / ${gib(s.ram.total)} GB`, '', level(s.ram.percent), RES_COLORS.Memory);
+  resource('r-swap', 'Swap', 'ram', s.swap.percent, s.swap.total ? pctText(s.swap.percent) : '—',
+    s.swap.total ? `${gib(s.swap.used)} / ${gib(s.swap.total)} GB` : 'No swap', '', level(s.swap.percent), RES_COLORS.Swap);
+  for (const [k, x] of [['CPU', cpuL], ['Memory', level(s.ram.percent)], ['Swap', level(s.swap.percent)]]) if (x) issues.push([k, x]);
   s.disks.forEach((d, i) => {
-    const r = d.error
-      ? setBar(el, 'b-disk' + i, d.label, 0, d.error, 'off')
-      : setBar(el, 'b-disk' + i, d.label, d.percent, `${d.percent.toFixed(0)}% · ${gib(d.total)} GiB`, level(d.percent));
-    r.title = d.path;
+    const name = i ? `Storage ${i + 1}` : 'Storage';
+    if (d.error) { resource('r-disk' + i, name, 'disk', 0, '—', `${d.path} · ${d.error}`, '', '', RES_COLORS.Storage); issues.push([name, 'warn']); return; }
+    const l = level(d.percent);
+    resource('r-disk' + i, name, 'disk', d.percent, pctText(d.percent), `${size(d.used)} / ${size(d.total)} · ${d.path}`, '', l, RES_COLORS.Storage);
+    if (l) issues.push([name, l]);
   });
   const b = s.battery;
-  const old = document.getElementById('b-bat');
-  if (!b) { old?.remove(); }
+  if (!b) document.getElementById('r-bat')?.remove();
   else {
-    const charging = ['Charging', 'Full', 'Not charging'].includes(b.status);
-    setBar(el, 'b-bat', 'Battery', b.percent, `${b.percent.toFixed(0)}% ${charging ? '⚡' : ''} ${b.status}`,
-      b.percent < 15 && !charging ? 'crit' : b.percent < 30 && !charging ? 'warn' : '');
+    const plugged = ['Charging', 'Full', 'Not charging'].includes(b.status);
+    const l = plugged ? '' : b.percent < 15 ? 'crit' : b.percent < 30 ? 'warn' : '';
+    resource('r-bat', 'Battery', 'battery', b.percent, pctText(b.percent), plugged ? `Plugged in · ${b.status}` : 'On battery · Discharging', '', l, RES_COLORS.Battery);
+    if (l) issues.push(['Battery', l]);
   }
-  const cores = $('#cores');
-  s.cpu.cores.forEach((c, i) => setBar(cores, 'core' + i, '#' + i, c, c.toFixed(0) + '%', level(c)));
-
-  $('#host').textContent = s.hostname;
-  document.title = s.hostname + ' · dashboard';
-  $('#uptime').textContent = 'up ' + dur(s.uptime);
-  $('#load').textContent = s.load.join(' / ');
+  const worst = issues.some(([, l]) => l === 'crit') ? 'crit' : issues.length ? 'warn' : '';
+  $('#res-dot').className = 'status-dot ' + worst;
+  $('#res-foot').textContent = issues.length ? `Needs attention: ${issues.map(([n]) => n).join(', ')}` : 'Looking good. All resources within limits.';
 }
 
-// ---- services (rows persist so expanded <details> stay open across polls)
-const BADGE = { active: 'Active', inactive: 'Inactive', failed: 'Failed', unknown: 'Unknown' };
-const DOT = { active: 'ok', failed: 'crit', inactive: 'warn', unknown: '' };
-
+// ---- services
+const STATE = { active: 'Active', inactive: 'Inactive', failed: 'Failed', unknown: 'Unknown' };
+const DOT = { active: '', inactive: 'warn', failed: 'crit', unknown: 'off' };
+let services = [];
 function renderServices(list) {
+  services = list;
+  const up = list.filter((s) => s.status === 'active').length, down = list.length - up;
+  $('#svc-count').textContent = $('#nav-count').textContent = list.length;
+  $('#svc-health').textContent = down ? `${down} need${down === 1 ? 's' : ''} attention` : 'All healthy';
+  $('#svc-health').classList.toggle('bad', down > 0);
+  $('#health-text').textContent = down ? `${plural(down, 'service')} down` : 'All systems operational';
+  $('#health-dot').className = 'status-dot ' + (list.some((s) => s.status === 'failed') ? 'crit' : down ? 'warn' : '');
+  $('#health-bars').innerHTML = list.map((s) => `<i class="${s.status}" title="${esc(s.name)}: ${STATE[s.status]}"></i>`).join('');
+  $('#health-count').textContent = `${up}/${list.length} up`;
+
   const root = $('#services');
-  list.forEach((s, idx) => {
-    let d = document.getElementById('svc' + idx);
-    if (!d) {
-      d = document.createElement('details');
-      d.className = 'svc'; d.id = 'svc' + idx;
-      d.innerHTML = '<summary><span class="dot"></span><span class="nm"></span><span class="badge"></span></summary>' +
-        '<div class="svc-body"><dl class="kv"></dl><pre class="logs">Loading logs…</pre></div>';
-      d.addEventListener('toggle', () => d.open && loadLogs(s.name, d.querySelector('.logs')));
-      root.append(d);
+  list.forEach((s, i) => {
+    let row = document.getElementById('svc' + i);
+    if (!row) {
+      row = document.createElement('button');
+      row.className = 'service-row'; row.id = 'svc' + i;
+      row.addEventListener('click', () => openService(i));
+      root.append(row);
     }
-    d.querySelector('.dot').className = 'dot ' + DOT[s.status];
-    d.querySelector('.nm').innerHTML = esc(s.name) + (s.status !== 'active' && s.detail ? `<small>${esc(s.detail)}</small>` : '');
-    const badge = d.querySelector('.badge');
-    badge.className = 'badge ' + s.status;
-    badge.textContent = BADGE[s.status] || 'Unknown';
-    const rows = [
-      ['Type', `${s.type} · ${s.target}`],
-      ['State', s.detail || s.status],
-      ['Uptime', dur(s.uptime)],
-      ['Memory', mem(s.memory)],
-      ['Last (re)start', when(s.since)],
-    ];
-    if (s.restarts != null) rows.push(['Restarts', s.restarts]);
-    d.querySelector('.kv').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('') +
-      (s.url ? `<dt>URL</dt><dd><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a></dd>` : '');
+    const sub = s.status !== 'active' && s.detail ? s.detail : s.sub || `${s.type} · ${s.target}`;
+    row.innerHTML = logo(s.name, s.icon, s.color) +
+      `<span class="service-text"><strong>${esc(s.name)}</strong><small>${esc(sub)}</small></span>` +
+      `<span class="state-label ${s.status}"><span class="status-dot ${DOT[s.status]}"></span>${STATE[s.status]}</span>` +
+      `<span class="row-arrow">${icon('chevron', 14)}</span>`;
   });
+  if ($('#svc-dialog').open) fillService(openIdx);
 }
 
-async function loadLogs(name, pre) {
+// service detail dialog (native <dialog>: Esc closes it, focus is handled)
+let openIdx = -1;
+function fillService(i) {
+  const s = services[i];
+  if (!s) return;
+  const rows = [['Status', `${STATE[s.status]}${s.detail ? ' · ' + s.detail : ''}`], ['Uptime', dur(s.uptime)], ['Memory', mem(s.memory)],
+    ['Last (re)start', when(s.since)], ...(s.restarts != null ? [['Restarts', s.restarts]] : []), ['Type', s.type], ['Target', s.target]];
+  $('#svc-dialog-body').innerHTML = logo(s.name, s.icon, s.color) +
+    `<h2>${esc(s.name)}</h2><p class="modal-sub">${esc(s.sub || `${s.type} · ${s.target}`)}</p>` +
+    `<div class="modal-status ${s.status}"><span class="status-dot ${DOT[s.status]}"></span>${s.status === 'active' ? 'Healthy and running' : STATE[s.status]}</div>` +
+    `<dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}` +
+    (s.url ? `<div><dt>URL</dt><dd><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a></dd></div>` : '') + '</dl>';
+}
+async function openService(i) {
+  openIdx = i;
+  fillService(i);
+  const pre = $('#svc-logs');
+  pre.textContent = 'Loading logs…';
+  $('#svc-dialog').showModal();
   try {
-    const r = await api('/api/services/' + encodeURIComponent(name) + '/logs');
+    const r = await api('/api/services/' + encodeURIComponent(services[i].name) + '/logs');
+    if (openIdx !== i) return;
     pre.textContent = r.lines.length ? r.lines.join('\n') : '(no log lines)';
     pre.scrollTop = pre.scrollHeight;
   } catch (e) { pre.textContent = 'Could not load logs: ' + e.message; }
 }
+$('.modal-close').addEventListener('click', () => $('#svc-dialog').close());
+$('#svc-dialog').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }); // backdrop
 
-// ---- top apps
+// ---- top apps, with a sparkline from the values seen in this browser session
 let topSort = 'cpu', lastTop = null;
-document.querySelectorAll('[data-sort]').forEach((b) => b.addEventListener('click', () => {
+const seen = { cpu: new Map(), mem: new Map() };
+$$('[data-sort]').forEach((b) => b.addEventListener('click', () => {
   topSort = b.dataset.sort;
-  document.querySelectorAll('[data-sort]').forEach((x) => x.classList.toggle('on', x === b));
+  $$('[data-sort]').forEach((x) => x.classList.toggle('selected', x === b));
   if (lastTop) renderTop(lastTop);
 }));
-
-function renderTop(top) {
+function sparkline(values, color) {
+  if (values.length < 2) return '<svg class="sparkline"></svg>';
+  const max = Math.max(...values, 0.1), step = 104 / (values.length - 1);
+  const pts = values.map((v, i) => `${(i * step).toFixed(1)},${(28 - (v / max) * 24).toFixed(1)}`).join(' ');
+  return `<svg class="sparkline" viewBox="0 0 104 30" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function renderTop(top, record) {
   lastTop = top;
-  $('#top').innerHTML = top[topSort].map((p) => {
-    const v = p[topSort];
-    return `<li><span class="nm" title="${esc(p.name)}">${esc(p.name)}</span>` +
-      `<div class="bar"><i class="${level(v)}" style="width:${Math.min(100, v)}%"></i></div><span class="val">${v.toFixed(1)}%</span></li>`;
+  if (record) for (const k of ['cpu', 'mem']) for (const p of top[k]) {
+    const h = seen[k].get(p.name) || [];
+    h.push(p[k]);
+    seen[k].set(p.name, h.slice(-20)); // ~1 minute
+  }
+  $('#apps-metric').textContent = topSort === 'cpu' ? 'CPU USAGE' : 'RAM USAGE';
+  $('#top').innerHTML = top[topSort].map((p, i) => {
+    const c = tint(p.name);
+    return `<div class="app-row"><span class="app-number">${i + 1}</span>${logo(p.name, null, c, 'app-logo')}` +
+      `<span class="app-name" title="${esc(p.name)}">${esc(p.name)}</span>${sparkline(seen[topSort].get(p.name) || [], c)}` +
+      `<span class="app-value">${p[topSort].toFixed(1)}<small>%</small></span></div>`;
   }).join('');
 }
 
 // ---- poll loop
+let pollTimer;
 async function poll() {
+  clearTimeout(pollTimer);
   try {
     const d = await api('/api/stats');
     META = { ...META, ...d.meta };
@@ -159,158 +272,166 @@ async function poll() {
       lastOk = Date.now(); lastAge = d.age;
       renderServer(d.system);
       renderServices(d.services);
-      renderTop(d.top);
+      renderTop(d.top, true);
+      $('#apps-foot').textContent = `${plural(d.top.count, 'process')} running · ${gib(d.system.ram.used)} GB memory in use`;
       $('#auth').hidden = true;
     }
   } catch (e) { console.warn('poll failed', e); }
   tick();
-  setTimeout(poll, META.interval * 1000);
+  pollTimer = setTimeout(poll, META.interval * 1000);
 }
 poll();
-
-// ---- row 2: tabs + show more
-document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
-  document.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
-  document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== b.dataset.tab; });
-  $('#more').hidden = b.dataset.tab !== 'gh';
-  if (b.dataset.tab === 'kantong') loadKantong();
-  if (b.dataset.tab === 'boso') loadBoso();
-}));
-$('#more').addEventListener('click', () => {
-  const m = $('#gh-more');
-  m.hidden = !m.hidden;
-  $('#more').textContent = m.hidden ? 'Show more' : 'Show less';
+$('#refresh').addEventListener('click', async () => {
+  const b = $('#refresh');
+  b.classList.add('spinning');
+  await Promise.all([poll(), loadTab(true)]);
+  setTimeout(() => b.classList.remove('spinning'), 400);
 });
 
-// ---- GitHub
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const monthName = (ym) => { const [y, m] = ym.split('-'); return `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1]} ${y}`; };
-const nowMonth = () => fmtTime(Date.now(), { year: 'numeric', month: '2-digit' }).split('/').reverse().join('-');
-
-function renderHeatmap(g) {
-  $('#gh-total').innerHTML = `<b>${g.total.toLocaleString()}</b> contributions in the last year · <a href="https://github.com/${esc(g.login)}" target="_blank" rel="noopener">@${esc(g.login)}</a>`;
-  $('#heatmap').innerHTML = heatmapHTML(g.weeks, 'contribution');
-  const wrap = $('#heatmap').parentElement; wrap.scrollLeft = wrap.scrollWidth;
-}
-
-// weeks: [[{date, count, level 0-4}]], first week may start mid-week
+// ---- heatmap (shared by GitHub and boso). weeks: [[{date, count, level 0-4}]]
 function heatmapHTML(weeks, unit) {
-  let cells = '', months = '', lastMonth = -1, lastLabelCol = -9;
+  let cells = '', months = '', lastMonth = -1, lastLabel = -9;
   weeks.forEach((w, col) => {
-    if (col === 0) cells += '<i class="pad"></i>'.repeat(new Date(w[0].date + 'T00:00:00Z').getUTCDay());
+    if (col === 0) cells += '<span class="heat-cell pad"></span>'.repeat(new Date(w[0].date + 'T00:00:00Z').getUTCDay());
     const mo = +w[0].date.slice(5, 7) - 1;
-    if (mo !== lastMonth && col - lastLabelCol > 2) {
-      months += `<span style="grid-column:${col + 1}">${MONTHS[mo]}</span>`;
-      lastLabelCol = col;
-    }
+    if (mo !== lastMonth && col - lastLabel > 2) { months += `<span style="grid-column:${col + 1}">${MONTHS[mo]}</span>`; lastLabel = col; }
     lastMonth = mo;
-    cells += w.map((d) => `<i class="l${d.level}" title="${unit === 'XP' ? d.count + ' XP' : plural(d.count, unit)} on ${d.date}"></i>`).join('');
+    cells += w.map((d) => `<span class="heat-cell level-${d.level}" title="${unit === 'XP' ? d.count + ' XP' : plural(d.count, unit)} · ${d.date}"></span>`).join('');
   });
-  return `<span></span><div class="hm-months">${months}</div>` +
-    `<div class="hm-days"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div>` +
-    `<div class="hm-grid">${cells}</div>` +
-    `<div class="hm-legend">Less ${[0, 1, 2, 3, 4].map((l) => `<i style="background:var(--hm${l})"></i>`).join('')} More</div>`;
+  return `<div class="heatmap-scroll"><div class="heatmap" style="--weeks:${weeks.length}">` +
+    `<div class="month-labels">${months}</div><div class="heatmap-main">` +
+    '<div class="day-labels"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div>' +
+    `<div class="heatmap-cells">${cells}</div></div></div></div>` +
+    `<div class="heatmap-footer"><div>Less ${[0, 1, 2, 3, 4].map((l) => `<span class="heat-cell level-${l}"></span>`).join('')} More</div></div>`;
+}
+const scrollHeatmapEnd = () => $$('.heatmap-scroll').forEach((w) => { w.scrollLeft = w.scrollWidth; });
+
+function stat(ic, value, label, cls = '') {
+  return `<div><span class="stat-icon ${ic === 'activity' ? 'streak' : ''}">${icon(ic, 18)}</span>` +
+    `<span style="min-width:0"><strong class="${cls}">${value}</strong><small>${esc(label)}</small></span></div>`;
+}
+// GitHub-style streak: consecutive days with contributions, today may still be empty
+function ghStreak(weeks) {
+  const days = weeks.flat();
+  let i = days.length - 1, n = 0;
+  if (days[i] && !days[i].count) i--;
+  for (; i >= 0 && days[i].count; i--) n++;
+  return n;
 }
 
-// ---- Kantong (monthly money summary, IDR)
-const idr = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
-async function loadKantong() {
-  const el = $('#kantong');
-  let k;
-  try { k = await api('/api/kantong'); } catch (e) { k = { error: e.message }; }
-  if (k.error) { el.innerHTML = `<p class="error">${esc(k.error)}</p>`; return; }
-  const max = Math.max(1, ...k.top.map((c) => c.total));
-  el.innerHTML =
-    `<div class="chips"><div class="chips-title">${monthName(k.month)}</div>` +
-    [['In', k.in, 'pos'], ['Out', k.out, ''], ['Net', k.net, k.net < 0 ? 'neg' : 'pos']]
-      .map(([n, v, c]) => `<div class="chip ${c}"><b>${idr.format(v)}</b><span>${n}</span></div>`).join('') + '</div>' +
-    (k.top.length
-      ? `<div class="chips-title" style="margin-top:14px">Top spending</div><div class="tl-rows">` + k.top.map((c) =>
-        `<div class="tl-row"><span class="nm">${esc(c.category || 'Uncategorized')}</span><span class="cbar">${idr.format(c.total)} · ${plural(c.count, 'transaction')}` +
-        `<span class="bar"><i class="warn" style="width:${(c.total / max) * 100}%"></i></span></span></div>`).join('') + '</div>'
-      : '<p class="empty">No spending this month.</p>');
+// ---- contribution card tabs
+let tab = 'gh';
+const tabCache = {};
+$$('[data-tab]').forEach((b) => b.addEventListener('click', () => {
+  tab = b.dataset.tab;
+  $$('[data-tab]').forEach((x) => x.classList.toggle('active', x === b));
+  loadTab();
+}));
+
+function setLink(href, text) {
+  const a = $('#tab-link');
+  a.hidden = !href;
+  if (href) { a.href = href; a.innerHTML = `${esc(text)} ${icon('external', 13)}`; }
+}
+function showError(msg) {
+  $('#tab-title').innerHTML = `<p class="error">${esc(msg)}</p>`;
+  $('#tab-body').innerHTML = ''; $('#tab-stats').innerHTML = '';
 }
 
-// ---- boso (learning streak, from Turso)
-async function loadBoso() {
-  const el = $('#boso');
-  let b;
-  try { b = await api('/api/boso'); } catch (e) { b = { error: e.message }; }
-  if (b.error) { el.innerHTML = `<p class="error">${esc(b.error)}</p>`; return; }
-  const goalMet = b.today >= b.goal;
-  el.innerHTML =
-    `<div class="chips" style="margin:0 0 14px">` +
-    [['🔥 ' + plural(b.current, 'day'), 'Current streak'], [plural(b.longest, 'day'), 'Longest streak'],
-      [`${b.today} / ${b.goal} XP`, goalMet ? 'Today · goal met' : 'Today · goal not met yet'], [b.year_xp.toLocaleString() + ' XP', 'Last 12 months']]
-      .map(([v, n]) => `<div class="chip"><b>${v}</b><span>${n}</span></div>`).join('') + '</div>' +
-    `<div class="hm-wrap"><div class="heatmap">${heatmapHTML(b.weeks, 'XP')}</div></div>`;
-  const wrap = el.querySelector('.hm-wrap'); wrap.scrollLeft = wrap.scrollWidth;
-}
-
-function renderSummary(g) {
-  const s = g.summary;
-  const chips = [['Commits', s.commits], ['PRs opened', s.prs_opened], ['PRs merged', s.prs_merged],
-    ['Issues opened', s.issues_opened], ['Issues closed', s.issues_closed], ['Repos touched', s.repos_touched]];
-  $('#gh-summary').innerHTML = `<div class="chips-title">${monthName(g.month)}</div>` +
-    chips.map(([k, v]) => `<div class="chip"><b>${v}</b><span>${k}</span></div>`).join('');
-  $('#gh-more').innerHTML = g.commits.length
-    ? `<div class="chips-title">Commits by repository</div>` + commitRows(g.commits)
-    : '<p class="empty">No commits this month.</p>';
-}
-
-function commitRows(commits) {
-  const max = Math.max(1, ...commits.map((c) => c.count));
-  return `<div class="tl-rows">${commits.map((c) => `<div class="tl-row"><a class="nm" href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.repo)}</a>` +
-    `<span class="cbar">${c.count} commit${c.count === 1 ? '' : 's'}<span class="bar"><i style="width:${(c.count / max) * 100}%"></i></span></span></div>`).join('')}</div>`;
-}
-
-const ICON = {
-  commit: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="3"/><path d="M1 8h4M11 8h4"/></svg>',
-  repo: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 2.5h9.5v10H4.5A1.5 1.5 0 0 1 3 11V2.5zM3 11a1.5 1.5 0 0 1 1.5-1.5h8"/></svg>',
-  pr: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="4" cy="3.5" r="1.5"/><circle cx="4" cy="12.5" r="1.5"/><circle cx="12" cy="12.5" r="1.5"/><path d="M4 5v6M12 11V6.5A2 2 0 0 0 10 4.5H7"/></svg>',
-  issue: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="1" fill="currentColor"/></svg>',
-};
-const plural = (n, w) => `${n} ${n === 1 ? w : w.replace(/y$/, 'ie') + 's'}`;
-
-function groupRows(groups, kind) {
-  return `<div class="tl-rows">${groups.map((g) => {
-    const counts = (kind === 'pr' ? ['merged', 'open', 'closed'] : ['open', 'closed'])
-      .filter((k) => g[k]).map((k) => `<span class="n ${k}">${g[k]} ${k}</span>`).join('');
-    const items = g.items.map((i) => `<li><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a> · ${esc(i.state.toLowerCase())}</li>`).join('');
-    return `<details><summary class="tl-row"><span class="nm">${esc(g.repo)}</span><span>${counts}</span></summary><ul>${items}</ul></details>`;
-  }).join('')}</div>`;
-}
-
-function renderTimeline(g) {
-  $('#act-title').textContent = monthName(g.month);
-  const sum = (arr, k) => arr.reduce((a, x) => a + x[k], 0);
-  const parts = [];
-  if (g.commits.length) parts.push(['commit', `Created ${plural(sum(g.commits, 'count'), 'commit')} in ${plural(g.commits.length, 'repository')}`, commitRows(g.commits)]);
-  if (g.repos_created.length) parts.push(['repo', `Created ${plural(g.repos_created.length, 'repository')}`,
-    `<div class="tl-rows">${g.repos_created.map((r) => `<div class="tl-row"><a class="nm" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.repo)}</a><span class="muted">${esc(r.created.slice(0, 10))}</span></div>`).join('')}</div>`]);
-  if (g.prs.length) parts.push(['pr', `Opened ${plural(sum(g.prs, 'total'), 'pull request')} in ${plural(g.prs.length, 'repository')}`, groupRows(g.prs, 'pr')]);
-  if (g.issues.length) parts.push(['issue', `Opened ${plural(sum(g.issues, 'total'), 'issue')} in ${plural(g.issues.length, 'repository')}`, groupRows(g.issues, 'issue')]);
-  $('#timeline').innerHTML = parts.length
-    ? `<div class="tl">${parts.map(([ic, h, body]) => `<div class="tl-item"><span class="ico">${ICON[ic]}</span><h3>${h}</h3>${body}</div>`).join('')}</div>`
-    : `<p class="empty">No contribution activity in ${monthName(g.month)}.</p>`;
-}
-
-async function loadGithub(month) {
-  let g;
-  try { g = await api('/api/github?month=' + month); } catch (e) { g = { error: e.message }; }
-  const current = month === nowMonth(), selected = month === monthInput.value;
-  if (g.error) {
-    const msg = `<p class="error">${esc(g.error)}</p>`;
-    if (current) { $('#gh-total').innerHTML = msg; $('#heatmap').innerHTML = ''; $('#gh-summary').innerHTML = ''; }
-    if (selected) $('#timeline').innerHTML = msg;
-    return;
+async function loadTab(force) {
+  const t = tab, month = nowMonth();
+  const url = { gh: '/api/github?month=' + month, kantong: '/api/kantong?month=' + month, boso: '/api/boso' }[t];
+  if (force || !tabCache[t]) {
+    try { tabCache[t] = await api(url); } catch (e) { tabCache[t] = { error: e.message }; }
   }
-  if (current) { renderHeatmap(g); renderSummary(g); }
-  if (selected) renderTimeline(g);
+  if (t !== tab) return; // user switched tabs meanwhile
+  const d = tabCache[t];
+  setLink(t === 'gh' && d.login ? `https://github.com/${d.login}` : t === 'kantong' ? META.kantong_url : null,
+    t === 'gh' ? '@' + d.login : 'Open Kantong');
+  if (d.error) return showError(d.error);
+  ({ gh: renderGithub, kantong: renderKantong, boso: renderBoso })[t](d);
+  scrollHeatmapEnd();
 }
 
+function renderGithub(g) {
+  const s = g.summary, m = MONTHS[+g.month.slice(5, 7) - 1];
+  $('#tab-title').innerHTML = `<div><strong>${g.total.toLocaleString()}</strong><span>contributions in the last year</span></div>`;
+  $('#tab-body').innerHTML = heatmapHTML(g.weeks, 'contribution');
+  const streak = ghStreak(g.weeks);
+  $('#tab-stats').innerHTML =
+    stat('commit', s.commits.toLocaleString(), `Commits in ${m}`) +
+    stat('pr', `${s.prs_opened} <span class="days-unit">· ${s.prs_merged} merged</span>`, `Pull requests in ${m}`) +
+    stat('branch', s.repos_touched, `Repositories in ${m}`) +
+    stat('activity', `${streak} <span class="days-unit">${streak === 1 ? 'day' : 'days'}</span>`, 'Current streak');
+}
+
+function renderKantong(k) {
+  $('#tab-title').innerHTML = `<div><strong>${idr.format(k.out)}</strong><span>spent in ${monthName(k.month)}</span></div>`;
+  const max = Math.max(1, ...k.top.map((c) => c.total));
+  $('#tab-body').innerHTML = k.top.length
+    ? '<div class="spend-list">' + k.top.map((c) =>
+      `<div class="resource"><span class="resource-icon">${icon('wallet', 17)}</span><div class="resource-content">` +
+      `<div class="resource-title"><strong>${esc(c.category || 'Uncategorized')}</strong><span>${idr.format(c.total)}</span></div>` +
+      `<div class="progress-track"><div style="width:${(c.total / max) * 100}%;background:#b7a07b"></div></div>` +
+      `<div class="resource-detail"><span>${plural(c.count, 'transaction')}</span><span>${Math.round((c.total / Math.max(1, k.out)) * 100)}% of spending</span></div></div></div>`).join('') + '</div>'
+    : '<p class="empty">No spending this month.</p>';
+  $('#tab-stats').innerHTML =
+    stat('arrow', idr.format(k.in), 'Money in') +
+    stat('wallet', idr.format(k.out), 'Money out') +
+    stat('layers', idr.format(k.net), 'Net', k.net < 0 ? 'neg' : '') +
+    stat('activity', k.top[0] ? esc(k.top[0].category || 'Uncategorized') : '—', 'Top category');
+}
+
+function renderBoso(b) {
+  $('#tab-title').innerHTML = `<div><strong>${b.year_xp.toLocaleString()} XP</strong><span>earned in the last year</span></div>`;
+  $('#tab-body').innerHTML = heatmapHTML(b.weeks, 'XP');
+  $('#tab-stats').innerHTML =
+    stat('activity', `${b.current} <span class="days-unit">${b.current === 1 ? 'day' : 'days'}</span>`, 'Current streak') +
+    stat('branch', `${b.longest} <span class="days-unit">${b.longest === 1 ? 'day' : 'days'}</span>`, 'Longest streak') +
+    stat('commit', `${b.today} <span class="days-unit">/ ${b.goal} XP</span>`, b.today >= b.goal ? 'Today · goal met' : 'Today · goal not met yet') +
+    stat('clock', b.goal + ' <span class="days-unit">XP</span>', 'Daily goal');
+}
+loadTab();
+setInterval(() => { delete tabCache.gh; delete tabCache.kantong; delete tabCache.boso; loadTab(); }, 15 * 60 * 1000);
+
+// ---- contribution activity (selected month), in the design's activity-row style
 const monthInput = $('#month');
 monthInput.value = monthInput.max = nowMonth();
-monthInput.addEventListener('change', () => monthInput.value && loadGithub(monthInput.value));
-loadGithub(monthInput.value);
-setInterval(() => loadGithub(nowMonth()), 15 * 60 * 1000);
+let actData = null;
+async function loadActivity() {
+  const month = monthInput.value || nowMonth();
+  let g;
+  try { g = await api('/api/github?month=' + month); } catch (e) { g = { error: e.message }; }
+  if (month !== monthInput.value) return;
+  actData = g;
+  renderActivity();
+}
+function row(kind, iconCls, title, body, time) {
+  return `<div class="activity-row" data-kind="${kind}"><span class="timeline-icon ${iconCls}">${icon({ commit: 'commit', pr: 'pr', issue: 'issue', repo: 'branch' }[kind], 17)}</span>` +
+    `<div><strong>${title}</strong>${body}</div>${time ? `<time>${time}</time>` : ''}</div>`;
+}
+const repoLink = (r) => `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.repo)}</a>`;
+function itemList(items) {
+  return items.length ? `<ul>${items.slice(0, 8).map((i) => `<li><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a> · ${esc(i.state.toLowerCase())}</li>`).join('')}</ul>` : '';
+}
+function renderActivity() {
+  const g = actData, el = $('#timeline'), filter = $('#act-filter').value;
+  if (!g) return;
+  if (g.error) { el.innerHTML = `<p class="error" style="padding-bottom:18px">${esc(g.error)}</p>`; return; }
+  const maxC = Math.max(1, ...g.commits.map((c) => c.count));
+  const rows = [
+    ...g.commits.map((c) => row('commit', '', `Pushed ${plural(c.count, 'commit')} <span>to</span> ${repoLink(c)}`,
+      `<div class="commit-bar"><div class="progress-track"><div style="width:${(c.count / maxC) * 100}%;background:#70a994"></div></div></div>`)),
+    ...g.prs.map((p) => row('pr', 'purple', `Opened ${plural(p.total, 'pull request')} <span>in</span> ${repoLink(p)}`,
+      `<div class="tags">${['merged', 'open', 'closed'].filter((k) => p[k]).map((k) => `<span class="tag ${k}">${p[k]} ${k}</span>`).join('')}</div>${itemList(p.items)}`)),
+    ...g.issues.map((p) => row('issue', 'amber', `Opened ${plural(p.total, 'issue')} <span>in</span> ${repoLink(p)}`,
+      `<div class="tags">${['open', 'closed'].filter((k) => p[k]).map((k) => `<span class="tag ${k}">${p[k]} ${k}</span>`).join('')}</div>${itemList(p.items)}`)),
+    ...g.repos_created.map((r) => row('repo', '', `Created repository ${repoLink(r)}`, '',
+      fmtTime(Date.parse(r.created), { day: 'numeric', month: 'short' }))),
+  ].filter((h) => filter === 'all' || h.includes(`data-kind="${filter}"`));
+  el.innerHTML = `<div class="activity-date">${monthName(g.month).toUpperCase()}</div>` +
+    (rows.length ? rows.join('') : `<p class="empty" style="padding-bottom:18px">No ${filter === 'all' ? 'contribution activity' : 'matching activity'} in ${monthName(g.month)}.</p>`);
+}
+monthInput.addEventListener('change', () => monthInput.value && loadActivity());
+$('#act-filter').addEventListener('change', renderActivity);
+loadActivity();

@@ -74,7 +74,8 @@ def stats():
         **s,
         "age": time.time() - s["updated"] if s["updated"] else None,
         "meta": {"stale_after": CFG.get("stale_after", 15), "timezone": TZ,
-                 "interval": CFG.get("interval", 3), **CFG.get("thresholds", {"warn": 85, "crit": 95})},
+                 "interval": CFG.get("interval", 3), **CFG.get("thresholds", {"warn": 85, "crit": 95}),
+                 "kantong_url": (CFG.get("kantong") or {}).get("url")},
     }
 
 

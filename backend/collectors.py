@@ -12,6 +12,7 @@ import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from functools import lru_cache
 
 import psutil
 
@@ -72,6 +73,32 @@ def disk(label, path):
     return {**out, "percent": u.percent, "used": u.used, "total": u.total}
 
 
+@lru_cache(maxsize=None)
+def host_info():
+    """Static facts, read once: OS name, machine model, CPU model (all world-readable)."""
+    os_name = cpu = ""
+    try:
+        with open("/etc/os-release") as f:
+            os_name = next((l.split("=", 1)[1].strip().strip('"') for l in f if l.startswith("PRETTY_NAME=")), "")
+    except OSError:
+        pass
+    try:
+        with open("/proc/cpuinfo") as f:
+            cpu = next((l.split(":", 1)[1].strip() for l in f if l.startswith("model name")), "")
+    except OSError:
+        pass
+    cpu = re.sub(r"\((R|TM)\)|CPU|@.*", "", cpu).replace("  ", " ").strip()  # "Intel Core i5-8350U"
+    return {"os": os_name, "machine": _read("/sys/class/dmi/id", "product_version") or "", "cpu_model": cpu}
+
+
+def cpu_temp():
+    t = psutil.sensors_temperatures() if hasattr(psutil, "sensors_temperatures") else {}
+    for key in ("coretemp", "k10temp", "thinkpad", "acpitz"):
+        if t.get(key):
+            return round(t[key][0].current)
+    return None
+
+
 def system(cfg):
     cores = psutil.cpu_percent(percpu=True)  # since previous call = one loop interval
     vm, sw = psutil.virtual_memory(), psutil.swap_memory()
@@ -79,7 +106,8 @@ def system(cfg):
         "hostname": socket.gethostname(),
         "uptime": time.time() - psutil.boot_time(),
         "load": [round(x, 2) for x in os.getloadavg()],
-        "cpu": {"percent": round(sum(cores) / len(cores), 1), "cores": cores},
+        **host_info(),
+        "cpu": {"percent": round(sum(cores) / len(cores), 1), "cores": cores, "temp": cpu_temp()},
         "ram": {"percent": vm.percent, "used": vm.total - vm.available, "total": vm.total},
         "swap": {"percent": sw.percent, "used": sw.used, "total": sw.total},
         "disks": [disk(d["label"], d["path"]) for d in cfg.get("disks", [])],
@@ -89,11 +117,12 @@ def system(cfg):
 
 def top_apps(n=5):
     """Top processes grouped by name. CPU is % of the whole machine (like the CPU bar)."""
-    groups = {}
+    groups, count = {}, 0
     # process_iter caches Process objects, so cpu_percent is a delta since the last loop.
     # AccessDenied -> attr is None, NoSuchProcess -> skipped; both handled by psutil.
     for p in psutil.process_iter(["name", "cpu_percent", "memory_percent"]):
         i = p.info
+        count += 1
         if not i["name"]:
             continue
         g = groups.setdefault(i["name"], [0.0, 0.0])
@@ -102,6 +131,7 @@ def top_apps(n=5):
     ncpu = psutil.cpu_count() or 1
     rows = [{"name": k, "cpu": round(c / ncpu, 1), "mem": round(m, 1)} for k, (c, m) in groups.items()]
     return {
+        "count": count,
         "cpu": sorted(rows, key=lambda r: -r["cpu"])[:n],
         "mem": sorted(rows, key=lambda r: -r["mem"])[:n],
     }
@@ -279,7 +309,8 @@ def services(cfg):
             r.update(check(s, pm2_procs, pm2_err))
         except Exception as e:  # one broken check must not blank the whole card
             r["detail"] = f"check error: {type(e).__name__}"
-        return {"name": s["name"], "type": s["type"], "target": str(s["target"]), "url": s.get("url"), **r}
+        return {"name": s["name"], "type": s["type"], "target": str(s["target"]), "url": s.get("url"),
+                "sub": s.get("sub"), "icon": s.get("icon"), "color": s.get("color"), **r}
 
     with ThreadPoolExecutor(8) as ex:  # slow tcp/docker checks run in parallel
         return list(ex.map(one, svcs))

@@ -31,12 +31,13 @@ boso:
 
 # type: systemd | pm2 | docker | tcp
 # target: unit name | pm2 process name | container name | [host:]port
-# url: optional link shown in the expanded row
+# url: optional link · sub: optional subtitle (default "type · target")
+# icon: cloud | dots | shield | wallet | server | grid (default: first letter) · color: tile tint
 services:
-  - {name: Cloudflared, type: systemd, target: cloudflared}
-  - {name: Tailscale, type: systemd, target: snap.tailscale.tailscaled}   # snap install
-  - {name: ClamAV (clamd), type: systemd, target: clamav-daemon}
-  - {name: 9router, type: systemd, target: 9router, url: "http://100.115.174.40:20128"}
-  - {name: Digital Board, type: pm2, target: digital-board, url: "http://100.115.174.40:3069"}
-  - {name: Kantong, type: docker, target: kantong-money-1, url: "http://100.115.174.40:8090"}
-  - {name: OpenCloud, type: tcp, target: "127.0.0.1:9200"}   # TODO: confirm OpenCloud's port
+  - {name: Cloudflared, type: systemd, target: cloudflared, sub: Tunnel & DNS, icon: cloud, color: "#f69b36"}
+  - {name: Tailscale, type: systemd, target: snap.tailscale.tailscaled, sub: Private network, icon: dots, color: "#53575d"}   # snap install
+  - {name: ClamAV, type: systemd, target: clamav-daemon, sub: Antivirus engine, icon: shield, color: "#db7776"}
+  - {name: 9router, type: systemd, target: 9router, url: "http://100.115.174.40:20128", icon: server, color: "#8a7bc4"}
+  - {name: Digital Board, type: pm2, target: digital-board, url: "http://100.115.174.40:3069", icon: grid, color: "#b7a07b"}
+  - {name: Kantong, type: docker, target: kantong-money-1, url: "http://100.115.174.40:8090", sub: Finance tracker, icon: wallet, color: "#489b78"}
+  - {name: OpenCloud, type: tcp, target: "127.0.0.1:9200", sub: Personal cloud, icon: cloud, color: "#7689e4"}   # TODO: confirm OpenCloud's port

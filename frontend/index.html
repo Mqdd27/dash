@@ -3,74 +3,137 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Server Dashboard</title>
+<title>Overview · nest</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0b0e13">
+<meta name="theme-color" content="#f7f8fa">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top">
-  <div class="host">
-    <h1 id="host">—</h1>
-    <span class="muted" id="uptime"></span>
-  </div>
-  <div class="meta">
-    <span title="Load average 1 / 5 / 15 min">load <b id="load">—</b></span>
-    <span id="clock"></span>
-    <span id="updated" class="pill">connecting…</span>
-  </div>
-</header>
-<div id="auth" class="banner" hidden>Unauthorized. Open <code>/#token=YOUR_TOKEN</code> once to save the token in this browser.</div>
-
-<main>
-  <section class="row1">
-    <article class="card">
-      <h2>Server Stats</h2>
-      <div id="server"></div>
-      <details class="cores"><summary>Per-core CPU</summary><div id="cores"></div></details>
-    </article>
-
-    <article class="card">
-      <h2>Services</h2>
-      <div id="services"></div>
-    </article>
-
-    <article class="card">
-      <h2>Top Apps
-        <span class="seg" role="group" aria-label="Sort by">
-          <button data-sort="cpu" class="on">CPU</button><button data-sort="mem">RAM</button>
-        </span>
-      </h2>
-      <ol id="top" class="top-list"></ol>
-    </article>
-  </section>
-
-  <article class="card" id="stats-card">
-    <h2>
-      <span class="seg" role="tablist">
-        <button data-tab="gh" class="on">GitHub</button><button data-tab="kantong">Kantong</button><button data-tab="boso">boso streaks</button>
-      </span>
-      <button id="more" class="link">Show more</button>
-    </h2>
-    <div data-pane="gh">
-      <p id="gh-total" class="muted">Loading GitHub…</p>
-      <div class="hm-wrap"><div id="heatmap" class="heatmap"></div></div>
-      <div id="gh-summary" class="chips"></div>
-      <div id="gh-more" hidden></div>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="#overview">
+      <span class="brand-mark" data-icon="server" data-size="22"></span>nest<span class="brand-period">.</span>
+      <span class="brand-tag">homelab</span>
+    </a>
+    <div class="workspace-label">WORKSPACE</div>
+    <nav>
+      <a class="nav-item" href="#overview" data-page="Overview"><span data-icon="grid"></span><span>Overview</span></a>
+      <a class="nav-item" href="#servers" data-page="Servers"><span data-icon="server"></span><span>Servers</span></a>
+      <a class="nav-item" href="#services" data-page="Services"><span data-icon="layers"></span><span>Services</span><span class="nav-count" id="nav-count">–</span></a>
+      <a class="nav-item" href="#activity" data-page="Activity"><span data-icon="activity"></span><span>Activity</span></a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="system-health">
+        <span class="status-dot" id="health-dot"></span><span id="health-text">Checking services…</span>
+        <div class="health-bars" id="health-bars"></div>
+        <small><span>Services right now</span><span id="health-count"></span></small>
+      </div>
+      <div class="profile">
+        <span class="avatar" id="avatar">M</span>
+        <div><strong id="profile-host">—</strong><small id="profile-sub">Personal homelab</small></div>
+        <span class="profile-dot"></span>
+      </div>
     </div>
-    <div data-pane="kantong" hidden><div id="kantong"><p class="muted">Loading Kantong…</p></div></div>
-    <div data-pane="boso" hidden><div id="boso"><p class="muted">Loading boso…</p></div></div>
-  </article>
+  </aside>
 
-  <details class="card" id="activity" open>
-    <summary><h2>Contribution activity</h2></summary>
-    <div class="act-head">
-      <span id="act-title" class="muted"></span>
-      <input type="month" id="month" aria-label="Month">
-    </div>
-    <div id="timeline"></div>
-  </details>
-</main>
+  <div class="main-shell">
+    <header class="topbar">
+      <div class="breadcrumb">Workspace <span>/</span> <strong id="crumb">Overview</strong></div>
+      <div class="topbar-right">
+        <span class="local-label"><span data-icon="clock" data-size="14"></span><span id="clock"></span></span>
+        <span class="topbar-divider"></span>
+        <span class="avatar small" id="avatar-small">M</span>
+      </div>
+    </header>
+    <div id="auth" class="banner" hidden>Unauthorized. Open <code>/#token=YOUR_TOKEN</code> once to save the token in this browser.</div>
+
+    <main>
+      <div class="page-heading">
+        <h1 id="page-title">Overview</h1>
+        <div class="heading-actions">
+          <span class="live-pill" id="live"><span class="status-dot"></span> Live</span>
+          <button class="button refresh-button" id="refresh"><span data-icon="refresh" data-size="15"></span><span>Refresh</span></button>
+        </div>
+      </div>
+
+      <div class="server-strip">
+        <div class="server-identity">
+          <span class="server-icon" data-icon="server"></span>
+          <strong class="server-name" id="host">—</strong>
+          <span class="online-label" id="online"><span class="status-dot"></span> <span>Connecting</span></span>
+          <span class="strip-separator"></span>
+          <span class="server-os" id="os"></span>
+        </div>
+        <span class="uptime"><span data-icon="clock" data-size="14"></span> Uptime <strong id="uptime">—</strong></span>
+      </div>
+
+      <section class="overview-grid" id="grid" data-show="Overview Servers Services">
+        <article class="card server-card" data-show="Overview Servers">
+          <div class="card-heading"><h2>Server resources</h2><span class="muted-icon" data-icon="activity" data-size="17"></span></div>
+          <div class="resource-list" id="resources"></div>
+          <div class="card-foot"><span class="status-dot" id="res-dot"></span><span id="res-foot">Waiting for data…</span></div>
+        </article>
+
+        <article class="card services-card">
+          <div class="card-heading"><h2>Services <span class="count-pill" id="svc-count">–</span></h2><span class="healthy-label" id="svc-health"></span></div>
+          <div class="services-list" id="services"></div>
+          <a class="card-foot link-foot" href="#services" id="svc-foot">View all services <span data-icon="arrow" data-size="15"></span></a>
+        </article>
+
+        <article class="card apps-card" data-show="Overview Servers">
+          <div class="card-heading">
+            <h2>Top applications</h2>
+            <div class="segmented" role="group" aria-label="Sort by">
+              <button data-sort="cpu" class="selected">CPU</button><button data-sort="mem">RAM</button>
+            </div>
+          </div>
+          <div class="apps-subhead"><span>APPLICATION</span><span id="apps-metric">CPU USAGE</span></div>
+          <div class="apps-list" id="top"></div>
+          <div class="card-foot"><span class="soft-dot"></span><span id="apps-foot"></span><span class="foot-right" id="updated"></span></div>
+        </article>
+      </section>
+
+      <section class="card contribution-card" data-show="Overview Activity">
+        <div class="contribution-header">
+          <div class="contribution-tabs" role="tablist">
+            <button data-tab="gh" class="active"><span data-icon="github" data-size="17"></span> GitHub</button>
+            <button data-tab="kantong"><span data-icon="layers" data-size="16"></span> Kantong</button>
+            <button data-tab="boso"><span data-icon="activity" data-size="16"></span> Boso</button>
+          </div>
+          <a class="subtle-link" id="tab-link" target="_blank" rel="noopener" hidden></a>
+        </div>
+        <div class="contribution-body">
+          <div class="contribution-title" id="tab-title"><div><strong>…</strong><span> loading</span></div></div>
+          <div id="tab-body"></div>
+        </div>
+        <div class="contribution-stats" id="tab-stats"></div>
+      </section>
+
+      <section class="activity-section" data-show="Overview Activity">
+        <div class="section-heading">
+          <h2>Contribution activity</h2>
+          <div class="section-controls">
+            <select id="act-filter" aria-label="Filter activity">
+              <option value="all">All activity</option><option value="commit">Commits</option>
+              <option value="pr">Pull requests</option><option value="issue">Issues</option><option value="repo">Repositories</option>
+            </select>
+            <input type="month" id="month" aria-label="Month">
+          </div>
+        </div>
+        <div class="card activity-card" id="timeline"><p class="empty">Loading…</p></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog id="svc-dialog" class="modal" aria-label="Service details">
+  <button class="icon-button modal-close" aria-label="Close dialog" data-icon="close"></button>
+  <div id="svc-dialog-body"></div>
+  <pre class="logs" id="svc-logs">Loading logs…</pre>
+</dialog>
 <script src="app.js"></script>
 </body>
 </html>
