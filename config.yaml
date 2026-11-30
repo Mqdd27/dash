@@ -34,7 +34,7 @@ boso:
 # url: optional link shown in the expanded row
 services:
   - {name: Cloudflared, type: systemd, target: cloudflared}
-  - {name: Tailscale, type: systemd, target: tailscaled}
+  - {name: Tailscale, type: systemd, target: snap.tailscale.tailscaled}   # snap install
   - {name: ClamAV (clamd), type: systemd, target: clamav-daemon}
   - {name: 9router, type: systemd, target: 9router, url: "http://100.115.174.40:20128"}
   - {name: Digital Board, type: pm2, target: digital-board, url: "http://100.115.174.40:3069"}
