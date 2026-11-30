@@ -91,6 +91,14 @@ The status is one of Active, Inactive, Failed or Unknown. The detail text (for e
 
 Collection runs in a background thread every 3 seconds. Requests only read the in-memory snapshot. The UI shows **STALE** when data is older than 15 seconds.
 
+## Public access via Cloudflare Tunnel
+
+The app binds `127.0.0.1:8787`. The existing `cloudflared` tunnel is managed from the Cloudflare dashboard (`--token-file`), so nothing changes on the server:
+
+1. Go to Zero Trust → Networks → Tunnels → your tunnel → **Public Hostname** → Add, and route `dash.<your-domain>` to `HTTP` `localhost:8787`.
+2. Put a **Cloudflare Access** application on that hostname (for example, an email one-time code for your address only). The page is now on the internet, and `DASHBOARD_TOKEN` alone shouldn't be the only lock.
+3. Open `https://dash.<your-domain>/#token=<DASHBOARD_TOKEN>` once.
+
 ## Behind nginx (optional)
 
 Set `bind: 127.0.0.1` in config.yaml, then add:
