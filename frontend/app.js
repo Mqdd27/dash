@@ -363,8 +363,8 @@ async function loadTab(force) {
   }
   if (t !== tab) return; // user switched tabs meanwhile
   const d = tabCache[t];
-  setLink(t === 'gh' && d.login ? `https://github.com/${d.login}` : t === 'kantong' ? META.kantong_url : null,
-    t === 'gh' ? '@' + d.login : 'Open Kantong');
+  setLink(t === 'gh' ? d.login && `https://github.com/${d.login}` : t === 'kantong' ? META.kantong_url : META.boso_url,
+    t === 'gh' ? '@' + d.login : t === 'kantong' ? 'Open Kantong' : 'Open Boso');
   if (d.error) return showError(d.error);
   ({ gh: renderGithub, kantong: renderKantong, boso: renderBoso })[t](d);
   scrollHeatmapEnd();

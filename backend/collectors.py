@@ -272,7 +272,8 @@ def pm2_list(cfg):
 def check(s, pm2_procs, pm2_err):
     t, target = s["type"], s["target"]
     if t == "systemd":
-        rc, out, err = run(["systemctl", "show", target, "-p", SYSTEMD_PROPS, "--no-pager"])
+        scope = ["--user"] if s.get("user") else []  # user: true = a `systemctl --user` unit of this account
+        rc, out, err = run(["systemctl", *scope, "show", target, "-p", SYSTEMD_PROPS, "--no-pager"])
         if rc != 0:
             return {"status": "unknown", "detail": (err.strip() or "systemctl error")[:120]}
         r = parse_systemctl_show(out, time.monotonic())
@@ -331,7 +332,8 @@ def _tail(path, n=20, block=65536):
 def service_logs(s, cfg):
     t, target = s["type"], s["target"]
     if t == "systemd":
-        rc, out, err = run(["journalctl", "-u", target, "-n", "20", "--no-pager", "-o", "short-iso"])
+        scope = ["--user"] if s.get("user") else []
+        rc, out, err = run(["journalctl", *scope, "-u", target, "-n", "20", "--no-pager", "-o", "short-iso"])
         return (out + err).splitlines()[-25:]
     if t == "docker":
         rc, out, err = run(["docker", "logs", "--tail", "20", target])

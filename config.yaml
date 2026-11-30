@@ -28,10 +28,11 @@ kantong:
 # (defaults to the first account). daily_goal must match the goal set in the boso app.
 boso:
   daily_goal: 20
+  url: https://boso-drab.vercel.app   # link on the Boso tab
 
 # type: systemd | pm2 | docker | tcp
 # target: unit name | pm2 process name | container name | [host:]port
-# url: optional link · sub: optional subtitle (default "type · target")
+# user: true = systemd --user unit · url: optional link · sub: optional subtitle (default "type · target")
 # icon: cloud | dots | shield | wallet | server | grid (default: first letter) · color: tile tint
 services:
   - {name: Cloudflared, type: systemd, target: cloudflared, sub: Tunnel & DNS, icon: cloud, color: "#f69b36"}
@@ -41,3 +42,5 @@ services:
   - {name: 9router, type: systemd, target: 9router, url: "http://100.115.174.40:20128", icon: server, color: "#8a7bc4"}
   - {name: Digital Board, type: pm2, target: digital-board, url: "http://100.115.174.40:3069", icon: grid, color: "#b7a07b"}
   - {name: Kantong, type: docker, target: kantong-money-1, url: "http://100.115.174.40:8090", sub: Finance tracker, icon: wallet, color: "#489b78"}
+  - {name: Hermes, type: systemd, user: true, target: hermes-gateway, url: "http://100.115.174.40:9119", sub: AI agent gateway, icon: server, color: "#c08a4a"}
+  - {name: Nanobot, type: systemd, user: true, target: nanobot-gateway, url: "https://chat.mqdd.my.id", sub: AI assistant, icon: dots, color: "#6b8fd6"}
