@@ -197,3 +197,21 @@ def test_parse_du_total_and_top():
     assert r["total"] == 217 and r["denied"] == 1
     assert [(f["name"], f["bytes"]) for f in r["folders"]] == [("arr", 210), ("opencloud", 6)]
     assert parse_du("5\t/usr\n9\t/\n", "", "/")["total"] == 9
+
+
+def test_alert_step_waits_then_resolves():
+    from alerts import step
+    st = {}
+    assert step(st, {"svc:A": "A down"}, 0, 60) == []          # too new
+    assert step(st, {"svc:A": "A down"}, 61, 60) == ["A down"]  # lasted long enough
+    assert step(st, {"svc:A": "A down"}, 120, 60) == []         # sent once only
+    assert step(st, {}, 130, 60) == ["✅ Resolved: A is active again"]
+    assert step(st, {"svc:B": "B down"}, 0, 60) == [] and step(st, {}, 5, 60) == []  # flap: never alerted, no resolve
+
+
+def test_alert_problems():
+    from alerts import problems
+    snap = {"services": [{"name": "A", "status": "active"}, {"name": "B", "status": "failed", "detail": "exit 1"}],
+            "system": {"disks": [{"path": "/data", "percent": 97.3, "used": 97, "total": 100}], "battery": None, "cpu": {"temp": 50}}}
+    p = problems(snap, {"thresholds": {"crit": 95}})
+    assert set(p) == {"svc:B", "disk:/data"} and "exit 1" in p["svc:B"]

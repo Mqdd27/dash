@@ -38,6 +38,11 @@ boso:
 qbittorrent:
   url: http://127.0.0.1:8080
 
+# alerts: Telegram message when a service is down, a disk passes thresholds.crit, the battery is
+# draining below 20% or the CPU hits 90°C. Env: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID. Off if either is unset.
+alerts:
+  after_seconds: 60   # a problem must last this long before it alerts (no flapping)
+
 services:
   - {name: Cloudflared, type: systemd, target: cloudflared, sub: Tunnel & DNS, icon: cloud, color: "#f69b36"}
   - {name: Tailscale, type: systemd, target: snap.tailscale.tailscaled, sub: Private network, icon: dots, color: "#53575d"}   # snap install

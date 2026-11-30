@@ -18,6 +18,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+import alerts
 import collectors
 import github
 import integrations
@@ -35,6 +36,7 @@ snapshot = {"updated": 0}
 def loop():
     global snapshot
     interval = CFG.get("interval", 3)
+    alerter = alerts.Alerter(CFG)
     while True:
         start = time.time()
         try:
@@ -46,6 +48,10 @@ def loop():
             }
         except Exception:  # keep last snapshot; the UI flags it as stale
             log.exception("collect failed")
+        try:
+            alerter.check(snapshot)
+        except Exception:
+            log.exception("alert check failed")
         time.sleep(max(0.5, interval - (time.time() - start)))
 
 

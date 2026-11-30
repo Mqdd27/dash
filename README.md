@@ -91,6 +91,20 @@ The status is one of Active, Inactive, Failed or Unknown. The detail text (for e
 
 Collection runs in a background thread every 3 seconds. Requests only read the in-memory snapshot. The UI shows **STALE** when data is older than 15 seconds.
 
+## Telegram alerts
+
+Sends a message when a service is not active, a disk passes `thresholds.crit`, the battery drains
+below 20%, or the CPU hits 90°C. A problem must last `alerts.after_seconds` (60) first, then you get
+one message, plus one "Resolved" message when it clears. Add to `~/.config/dashboard.env`:
+
+```
+TELEGRAM_BOT_TOKEN=123456:ABC...   # from @BotFather
+TELEGRAM_CHAT_ID=123456789         # your chat id; message the bot once first
+```
+
+Test: `set -a; . ~/.config/dashboard.env; .venv/bin/python backend/alerts.py --test`,
+then `systemctl --user restart dashboard`.
+
 ## Public access via Cloudflare Tunnel
 
 The app binds `127.0.0.1:8787`. The existing `cloudflared` tunnel is managed from the Cloudflare dashboard (`--token-file`), so nothing changes on the server:
