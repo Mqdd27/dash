@@ -379,3 +379,5 @@ pre.logs {
 .torrent:last-child { border: 0; }
 .torrent .resource-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; margin-right: 12px; }
 #tor-speed { display: flex; align-items: center; gap: 3px; }
+[data-page=Overview] .torrents-card.idle { display: none; }
+.torrent .rates { display: flex; align-items: center; gap: 3px; white-space: nowrap; }

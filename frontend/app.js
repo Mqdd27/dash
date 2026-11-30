@@ -103,6 +103,7 @@ function route() {
   $$('[data-show]').forEach((el) => { el.hidden = !el.dataset.show.split(' ').includes(page); });
   $$('.nav-item').forEach((a) => a.classList.toggle('active', a.dataset.page === page));
   $('#grid').classList.toggle('services-focus', page === 'Services');
+  document.body.dataset.page = page;
   $('#page-title').textContent = $('#crumb').textContent = page;
   document.title = `${page} · nest`;
 }
@@ -464,6 +465,7 @@ async function loadTorrents() {
   let d;
   try { d = await api('/api/torrents'); } catch (e) { d = { error: e.message }; }
   const el = $('#torrents');
+  $('#torrents-card').classList.toggle('idle', !d.error && !d.torrents?.length); // Overview hides it when nothing is moving
   if (d.error) { el.innerHTML = `<p class="error">${esc(d.error)}</p>`; $('#tor-count').textContent = '–'; $('#tor-speed').textContent = ''; return; }
   $('#tor-count').textContent = d.torrents.length;
   $('#tor-speed').innerHTML = `${icon('down', 13)} ${speed(d.dl)} &nbsp; ${icon('up', 13)} ${speed(d.up)}`;
@@ -473,7 +475,7 @@ async function loadTorrents() {
     return `<div class="torrent"><div class="resource-title"><strong title="${esc(t.name)}">${esc(t.name)}</strong><span>${pct}<small>%</small></span></div>` +
       `<div class="progress-track"><div style="width:${pct}%;background:${done ? '#70a994' : '#6b8fd6'}"></div></div>` +
       `<div class="resource-detail"><span>${esc(TSTATE[t.state] || t.state)} · ${mem(t.size)}${eta}</span>` +
-      `<span>↓ ${speed(t.dlspeed)} · ↑ ${speed(t.upspeed)}</span></div></div>`;
+      `<span class="rates">${icon('down', 12)}${speed(t.dlspeed)} ${icon('up', 12)}${speed(t.upspeed)}</span></div></div>`;
   }).join('') : '<p class="empty">No active torrents.</p>';
 }
 loadTorrents();
