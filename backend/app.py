@@ -113,6 +113,14 @@ def boso():
     return integrations.cached("boso", 300, lambda: integrations.boso(cfg, today))
 
 
+@app.get("/api/disks/{i}/folders")
+def disk_folders(i: int):
+    disks = CFG.get("disks") or []
+    if not 0 <= i < len(disks):  # only configured mounts, never a path from the client
+        raise HTTPException(404, "unknown disk")
+    return collectors.biggest_folders(disks[i]["path"])
+
+
 @app.get("/api/torrents")
 def torrents():
     return integrations.cached("qbit", 5, lambda: integrations.qbit(CFG.get("qbittorrent") or {}))

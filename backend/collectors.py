@@ -9,6 +9,7 @@ import re
 import shutil
 import socket
 import subprocess
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -157,6 +158,40 @@ def top_apps(n=5):
         "cpu": sorted(rows, key=lambda r: -r["cpu"])[:n],
         "mem": sorted(rows, key=lambda r: -r["mem"])[:n],
     }
+
+
+# ---------------------------------------------------------------- biggest folders
+
+def parse_du(out, err, path, top=6):
+    """`du -x -d1 -B1` lines are "bytes<TAB>dir"; the line for `path` itself is the total."""
+    sizes = {}
+    for line in out.splitlines():
+        n, _, d = line.partition("\t")
+        if n.isdigit():
+            sizes[d] = int(n)
+    total = sizes.pop(path.rstrip("/") or "/", None)
+    rows = sorted(({"name": os.path.basename(d) or d, "bytes": b} for d, b in sizes.items()), key=lambda r: -r["bytes"])
+    return {"total": total, "folders": rows[:top], "denied": err.count("Permission denied"), "scanned": time.time()}
+
+
+_du_cache, _du_lock = {}, threading.Lock()
+
+
+def biggest_folders(path, ttl=3600):
+    """Top-level folder sizes of one mount. Slow (seconds on /), so: on demand, lowest CPU+IO priority,
+    one scan at a time, cached an hour. No sudo, so unreadable folders are skipped and counted."""
+    with _du_lock:
+        hit = _du_cache.get(path)
+        if hit and time.time() - hit["scanned"] < (60 if "error" in hit else ttl):
+            return hit
+        rc, out, err = run(["nice", "-n19", "ionice", "-c3", "du", "-x", "-d1", "-B1", path], timeout=180)
+        if not out:  # rc 1 with output just means some folders were unreadable
+            r = {"error": "scan timed out" if rc == 124 else (err.strip().splitlines() or ["du failed"])[-1][:120],
+                 "scanned": time.time()}
+        else:
+            r = parse_du(out, err, path)
+        _du_cache[path] = r
+        return r
 
 
 # ---------------------------------------------------------------- services

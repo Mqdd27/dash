@@ -188,3 +188,12 @@ def test_map_qbit_whitelists_and_sorts():
     assert [t["name"] for t in r["torrents"]] == ["b", "a"]
     assert "save_path" not in r["torrents"][0] and "hash" not in r["torrents"][1]
     assert (r["dl"], r["up"]) == (500, 10)
+
+
+def test_parse_du_total_and_top():
+    from collectors import parse_du
+    out = "210\t/data/arr\n6\t/data/opencloud\n1\t/data/lost+found\n217\t/data\n"
+    r = parse_du(out, "du: cannot read directory '/data/x': Permission denied\n", "/data", top=2)
+    assert r["total"] == 217 and r["denied"] == 1
+    assert [(f["name"], f["bytes"]) for f in r["folders"]] == [("arr", 210), ("opencloud", 6)]
+    assert parse_du("5\t/usr\n9\t/\n", "", "/")["total"] == 9

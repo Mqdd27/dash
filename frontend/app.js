@@ -534,7 +534,8 @@ function fillResource() {
     const i = +id.slice(6), d = s.disks[i], name = i ? `Storage ${i + 1}` : 'Storage';
     h = `<h2>${name} <span>${d.error ? '—' : Math.round(d.percent) + '%'}</span></h2><p class="modal-sub">${esc(d.label)} · ${esc(d.path)}</p>` +
       (d.error ? `<p class="error">${esc(d.error)}</p>` : meter([[d.percent, barColor(d.percent, RES_COLORS.Storage)]]) +
-        facts([['Used', size(d.used)], ['Free', size(d.free)], ['Total', size(d.total)], ['Device', esc(d.device)], ['Filesystem', esc(d.fstype)], ['Mounted at', esc(d.path)]]));
+        facts([['Used', size(d.used)], ['Free', size(d.free)], ['Total', size(d.total)], ['Device', esc(d.device)], ['Filesystem', esc(d.fstype)], ['Mounted at', esc(d.path)]]) +
+        foldersHTML(i, d));
   } else if (id === 'r-bat' && s.battery) {
     const b = s.battery;
     const left = b.time_left ? `${dur(b.time_left)} ${b.status === 'Charging' ? 'until full' : 'remaining'}` : null;
@@ -545,4 +546,22 @@ function fillResource() {
       facts([['Power draw', b.watts ? b.watts + ' W' : null], ['Time left', left]]);
   }
   $('#res-dialog-body').innerHTML = h;
+}
+
+// biggest folders: scanned by the server only when a Storage popup opens, cached there for an hour
+const folderScans = {};
+const bytes = (b) => (b >= 2 ** 30 ? (b / 2 ** 30).toFixed(1) + ' GB' : b >= 2 ** 20 ? (b / 2 ** 20).toFixed(0) + ' MB' : (b / 2 ** 10).toFixed(0) + ' KB');
+function foldersHTML(i, d) {
+  const f = folderScans[i];
+  if (!f) {
+    folderScans[i] = 'loading';
+    api(`/api/disks/${i}/folders`).catch((e) => ({ error: e.message })).then((r) => { folderScans[i] = r; fillResource(); });
+  }
+  if (!f || f === 'loading') return '<h3>Biggest folders</h3><p class="empty">Scanning folders… this can take a few seconds.</p>';
+  if (f.error) { delete folderScans[i]; return `<h3>Biggest folders</h3><p class="error">${esc(f.error)}</p>`; }
+  const ago = Math.max(0, Math.round((Date.now() / 1000 - f.scanned) / 60));
+  return '<h3>Biggest folders</h3><div class="proc-list folder-list">' + f.folders.map((x) =>
+    `<div><span title="${esc(d.path.replace(/\/$/, '') + '/' + x.name)}">${esc(x.name)}</span>${meter([[(x.bytes / d.used) * 100, RES_COLORS.Storage]])}<b>${bytes(x.bytes)}</b></div>`).join('') + '</div>' +
+    `<p class="scan-note">Scanned ${ago ? ago + ' min ago' : 'just now'}` +
+    (f.denied ? ` · ${plural(f.denied, 'folder')} not readable without root, so totals may be a bit low` : '') + '.</p>';
 }
