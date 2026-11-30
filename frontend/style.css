@@ -373,11 +373,10 @@ pre.logs {
 [data-theme=dark] :is(.state-label.unknown, .modal-status.unknown) { color: var(--muted); }
 .overview-grid:not(.services-focus) .service-row.extra { display: none; }
 
-.torrents-card { margin-bottom: 24px; }
-.torrent-list { padding: 0 21px 14px; }
+.torrent-list { margin-top: -6px; }
 .torrent { padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
 .torrent:last-child { border: 0; }
 .torrent .resource-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; margin-right: 12px; }
 #tor-speed { display: flex; align-items: center; gap: 3px; }
-[data-page=Overview] .torrents-card.idle { display: none; }
 .torrent .rates { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+.activity-section.off { display: none; }

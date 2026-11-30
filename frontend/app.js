@@ -346,6 +346,7 @@ const tabCache = {};
 $$('[data-tab]').forEach((b) => b.addEventListener('click', () => {
   tab = b.dataset.tab;
   $$('[data-tab]').forEach((x) => x.classList.toggle('active', x === b));
+  $('.activity-section').classList.toggle('off', tab !== 'gh'); // GitHub's timeline belongs to the GitHub tab
   loadTab();
 }));
 
@@ -361,16 +362,16 @@ function showError(msg) {
 
 async function loadTab(force) {
   const t = tab, month = nowMonth();
-  const url = { gh: '/api/github?month=' + month, kantong: '/api/kantong?month=' + month, boso: '/api/boso' }[t];
+  const url = { gh: '/api/github?month=' + month, kantong: '/api/kantong?month=' + month, boso: '/api/boso', torrents: '/api/torrents' }[t];
   if (force || !tabCache[t]) {
     try { tabCache[t] = await api(url); } catch (e) { tabCache[t] = { error: e.message }; }
   }
   if (t !== tab) return; // user switched tabs meanwhile
   const d = tabCache[t];
-  setLink(t === 'gh' ? d.login && `https://github.com/${d.login}` : t === 'kantong' ? META.kantong_url : META.boso_url,
+  setLink(t === 'gh' ? d.login && `https://github.com/${d.login}` : t === 'kantong' ? META.kantong_url : t === 'boso' ? META.boso_url : null,
     t === 'gh' ? '@' + d.login : t === 'kantong' ? 'Open Kantong' : 'Open Boso');
   if (d.error) return showError(d.error);
-  ({ gh: renderGithub, kantong: renderKantong, boso: renderBoso })[t](d);
+  ({ gh: renderGithub, kantong: renderKantong, boso: renderBoso, torrents: renderTorrents })[t](d);
   scrollHeatmapEnd();
 }
 
@@ -461,22 +462,21 @@ loadActivity();
 const speed = (b) => (b >= 2 ** 20 ? (b / 2 ** 20).toFixed(1) + ' MB/s' : (b / 2 ** 10).toFixed(0) + ' KB/s');
 const TSTATE = { downloading: 'Downloading', uploading: 'Seeding', forcedUP: 'Seeding', forcedDL: 'Downloading',
   stalledDL: 'Stalled', metaDL: 'Fetching metadata', checkingDL: 'Checking', checkingUP: 'Checking', queuedDL: 'Queued' };
-async function loadTorrents() {
-  let d;
-  try { d = await api('/api/torrents'); } catch (e) { d = { error: e.message }; }
-  const el = $('#torrents');
-  $('#torrents-card').classList.toggle('idle', !d.error && !d.torrents?.length); // Overview hides it when nothing is moving
-  if (d.error) { el.innerHTML = `<p class="error">${esc(d.error)}</p>`; $('#tor-count').textContent = '–'; $('#tor-speed').textContent = ''; return; }
-  $('#tor-count').textContent = d.torrents.length;
-  $('#tor-speed').innerHTML = `${icon('down', 13)} ${speed(d.dl)} &nbsp; ${icon('up', 13)} ${speed(d.up)}`;
-  el.innerHTML = d.torrents.length ? d.torrents.slice(0, 8).map((t) => {
+function renderTorrents(d) {
+  const n = (states) => d.torrents.filter((t) => states.includes(t.state)).length;
+  $('#tab-title').innerHTML = `<div><strong>${d.torrents.length}</strong><span>active ${d.torrents.length === 1 ? 'torrent' : 'torrents'}</span></div>`;
+  $('#tab-body').innerHTML = d.torrents.length ? '<div class="torrent-list">' + d.torrents.slice(0, 8).map((t) => {
     const done = t.progress >= 1, pct = Math.floor(t.progress * 1000) / 10;
     const eta = !done && t.eta > 0 && t.eta < 8640000 ? ` · ${dur(t.eta)} left` : '';
     return `<div class="torrent"><div class="resource-title"><strong title="${esc(t.name)}">${esc(t.name)}</strong><span>${pct}<small>%</small></span></div>` +
       `<div class="progress-track"><div style="width:${pct}%;background:${done ? '#70a994' : '#6b8fd6'}"></div></div>` +
       `<div class="resource-detail"><span>${esc(TSTATE[t.state] || t.state)} · ${mem(t.size)}${eta}</span>` +
       `<span class="rates">${icon('down', 12)}${speed(t.dlspeed)} ${icon('up', 12)}${speed(t.upspeed)}</span></div></div>`;
-  }).join('') : '<p class="empty">No active torrents.</p>';
+  }).join('') + '</div>' : '<p class="empty">Nothing downloading or seeding right now.</p>';
+  $('#tab-stats').innerHTML =
+    stat('down', n(['downloading', 'forcedDL', 'metaDL', 'stalledDL']), 'Downloading') +
+    stat('up', n(['uploading', 'forcedUP']), 'Seeding') +
+    stat('down', speed(d.dl), 'Download speed') +
+    stat('up', speed(d.up), 'Upload speed');
 }
-loadTorrents();
-setInterval(loadTorrents, 5000);
+setInterval(() => { if (tab === 'torrents') loadTab(true); }, 5000); // live while the tab is open

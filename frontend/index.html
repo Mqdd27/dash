@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=10">
 <script>/* before paint: no light flash for dark users */
 try { var t = localStorage.getItem('dashTheme'); } catch (e) {}
 document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -101,17 +101,13 @@ document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme
         </article>
       </section>
 
-      <section class="card torrents-card" id="torrents-card" data-show="Overview Activity">
-        <div class="card-heading"><h2>Active torrents <span class="count-pill" id="tor-count">–</span></h2><span class="healthy-label" id="tor-speed"></span></div>
-        <div class="torrent-list" id="torrents"><p class="empty">Loading…</p></div>
-      </section>
-
       <section class="card contribution-card" data-show="Overview Activity">
         <div class="contribution-header">
           <div class="contribution-tabs" role="tablist">
             <button data-tab="gh" class="active"><span data-icon="github" data-size="17"></span> GitHub</button>
             <button data-tab="kantong"><span data-icon="layers" data-size="16"></span> Kantong</button>
             <button data-tab="boso"><span data-icon="activity" data-size="16"></span> Boso</button>
+            <button data-tab="torrents"><span data-icon="down" data-size="16"></span> Torrents</button>
           </div>
           <a class="subtle-link" id="tab-link" target="_blank" rel="noopener" hidden></a>
         </div>
@@ -144,6 +140,6 @@ document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme
   <div id="svc-dialog-body"></div>
   <pre class="logs" id="svc-logs">Loading logs…</pre>
 </dialog>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
