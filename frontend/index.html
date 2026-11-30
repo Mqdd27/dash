@@ -10,6 +10,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
+<script>/* before paint: no light flash for dark users */
+try { var t = localStorage.getItem('dashTheme'); } catch (e) {}
+document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+</script>
 </head>
 <body>
 <div class="app-shell">
@@ -44,6 +48,7 @@
       <div class="breadcrumb">Workspace <span>/</span> <strong id="crumb">Overview</strong></div>
       <div class="topbar-right">
         <span class="local-label"><span data-icon="clock" data-size="14"></span><span id="clock"></span></span>
+        <button class="icon-button theme-toggle" id="theme" aria-label="Toggle dark mode"></button>
         <span class="topbar-divider"></span>
         <span class="avatar small" id="avatar-small">M</span>
       </div>

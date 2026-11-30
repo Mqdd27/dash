@@ -26,11 +26,28 @@ const ICONS = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   wallet: '<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18m-6 4h6v4h-6Z"/>',
   cloud: '<path d="M6 18h13a4 4 0 0 0 0-8 6 6 0 0 0-11-2 5 5 0 0 0-2 10Z"/>',
+  moon: '<path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   shield: '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/>',
 };
 const icon = (name, size = 19, sw = 1.65) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
 $$('[data-icon]').forEach((el) => { el.innerHTML = icon(el.dataset.icon, +el.dataset.size || 19); });
+
+// ---- theme: saved choice wins, otherwise follow the OS
+const root = document.documentElement, darkMq = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(t) {
+  root.dataset.theme = t;
+  $('#theme').innerHTML = icon(t === 'dark' ? 'sun' : 'moon', 17);
+  $('meta[name=theme-color]').content = t === 'dark' ? '#111513' : '#f7f8fa';
+}
+applyTheme(root.dataset.theme);
+$('#theme').addEventListener('click', () => {
+  const t = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('dashTheme', t); } catch {}
+  applyTheme(t);
+});
+darkMq.addEventListener('change', (e) => { let saved; try { saved = localStorage.getItem('dashTheme'); } catch {} if (!saved) applyTheme(e.matches ? 'dark' : 'light'); });
 
 // tinted tile: service logo, app logo
 const TINTS = ['#ee965b', '#d67b7a', '#68717c', '#8a7bc4', '#e6a04b', '#7689e4', '#489b78', '#b7a07b'];

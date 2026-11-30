@@ -328,3 +328,46 @@ pre.logs {
 .local-label { white-space: nowrap; }
 @media (max-width: 700px) { .breadcrumb > :not(strong) { display: none; } .breadcrumb { font-size: 0; } .breadcrumb strong { font-size: 13px; } }
 .activity-card { max-height: 640px; overflow-y: auto; }
+
+/* dark theme: html[data-theme=dark], set in <head> from the saved choice or the OS setting */
+[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #111513; --surface: #181d1a; --soft: #1f2622; --line: #29302c; --line-soft: #222925;
+  --text: #d5ddd7; --heading: #e8eee9; --strong: #c9d2cb; --muted: #9aa59d; --faint: #808a83;
+  --accent: #7fb393; --accent-soft: #1f2c24; --green: #8fc4a1;
+  --warn: #e0b25e; --crit: #e07a77; --grey: #5d6660;
+  --hm0: #1f2622; --hm1: #2b4430; --hm2: #3f6a3f; --hm3: #5e924f; --hm4: #8cc46e;
+}
+[data-theme=dark] :is(.button, .segmented .selected, select, input[type=month], .modal) { background: var(--surface); }
+[data-theme=dark] :is(code, .brand-tag, .nav-item:hover, .server-strip, .count-pill, .progress-track, .segmented, .stat-icon,
+  .timeline-icon, pre.logs, .tag.closed, .button:hover, .icon-button:hover, .link-foot:hover, .online-label, .avatar) { background: var(--soft); }
+[data-theme=dark] .topbar { background: #181d1acc; }
+[data-theme=dark] :is(.sidebar, .topbar, .profile, .card-foot, .contribution-header, .contribution-stats, .contribution-stats > div,
+  .activity-row, .modal dl > div, .button, select, input[type=month], .server-strip, .nav-count, .stat-icon, .timeline-icon,
+  pre.logs, .tag, .modal, .avatar) { border-color: var(--line); }
+[data-theme=dark] :is(.topbar-divider, .strip-separator) { background: var(--line); }
+[data-theme=dark] :is(.workspace-label, .nav-item, .system-health, .system-health small, .profile small, .breadcrumb, .breadcrumb span,
+  .local-label, .server-os, .uptime, .card-foot, .resource-icon, .resource-title strong, .resource-title small, .resource-detail,
+  .count-pill, .service-text small, .state-label.unknown, .row-arrow, .apps-subhead, .app-number, .app-name, .app-value small,
+  .foot-right, .contribution-tabs button, .subtle-link, .contribution-title > div > span, .month-labels, .day-labels, .heatmap-footer,
+  .stat-icon, .contribution-stats small, .days-unit, select, input[type=month], .activity-date, .timeline-icon, .activity-row strong span,
+  .activity-row ul, .activity-row time, .tag, .icon-button, .modal-sub, .modal dt, .modal-status.unknown, .segmented button, .button,
+  .healthy-label, .brand-tag, .nav-count, .server-icon, .link-foot, .tag.closed) { color: var(--muted); }
+[data-theme=dark] :is(.breadcrumb strong, .server-name, .resource-title > span, .app-value, .activity-row strong, .modal dd, pre.logs,
+  .segmented .selected, .uptime strong, .avatar) { color: var(--strong); }
+[data-theme=dark] :is(.nav-item.active, .nav-item:hover, .live-pill, .online-label, .state-label, .modal-status,
+  .activity-row a, .subtle-link:hover, .tag.open, .brand-period) { color: var(--green); }
+[data-theme=dark] .activity-row li a, [data-theme=dark] .service-row:hover .service-text strong,
+[data-theme=dark] .system-health small span + span { color: var(--green); }
+[data-theme=dark] .contribution-tabs button.active { border-bottom-color: var(--accent); color: var(--green); }
+[data-theme=dark] :is(.resource-title > span.warn, .state-label.inactive, .modal-status.inactive) { color: var(--warn); }
+[data-theme=dark] :is(.resource-title > span.crit, .state-label.failed, .modal-status.failed, .online-label.stale, .live-pill.stale,
+  .healthy-label.bad, .foot-right.stale) { color: var(--crit); }
+[data-theme=dark] .online-label.stale { background: #3a2121; }
+[data-theme=dark] .tag.open { background: #1f2c22; border-color: #2c3d30; }
+[data-theme=dark] :is(.tag.merged, .timeline-icon.purple) { color: #b7a4d3; background: #29233a; border-color: #382f4a; }
+[data-theme=dark] :is(.stat-icon.streak, .timeline-icon.amber) { color: #d2b47c; background: #2b2619; border-color: #3b3421; }
+[data-theme=dark] .health-bars i.unknown { background: #3a413c; }
+[data-theme=dark] .banner { background: #3a2121; border-color: #5a2c2b; color: #f0a9a7; }
+.theme-toggle { color: var(--muted); }
+[data-theme=dark] :is(.state-label.unknown, .modal-status.unknown) { color: var(--muted); }
