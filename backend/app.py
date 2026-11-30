@@ -113,6 +113,11 @@ def boso():
     return integrations.cached("boso", 300, lambda: integrations.boso(cfg, today))
 
 
+@app.get("/api/torrents")
+def torrents():
+    return integrations.cached("qbit", 5, lambda: integrations.qbit(CFG.get("qbittorrent") or {}))
+
+
 app.mount("/", StaticFiles(directory=ROOT / "frontend", html=True), name="static")
 
 if __name__ == "__main__":

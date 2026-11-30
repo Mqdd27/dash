@@ -26,6 +26,8 @@ const ICONS = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   wallet: '<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18m-6 4h6v4h-6Z"/>',
   cloud: '<path d="M6 18h13a4 4 0 0 0 0-8 6 6 0 0 0-11-2 5 5 0 0 0-2 10Z"/>',
+  down: '<path d="M12 4v14m-6-6 6 6 6-6"/>',
+  up: '<path d="M12 20V6m-6 6 6-6 6 6"/>',
   moon: '<path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   shield: '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/>',
@@ -453,3 +455,26 @@ function renderActivity() {
 monthInput.addEventListener('change', () => monthInput.value && loadActivity());
 $('#act-filter').addEventListener('change', renderActivity);
 loadActivity();
+
+// ---- qBittorrent: active torrents (read-only)
+const speed = (b) => (b >= 2 ** 20 ? (b / 2 ** 20).toFixed(1) + ' MB/s' : (b / 2 ** 10).toFixed(0) + ' KB/s');
+const TSTATE = { downloading: 'Downloading', uploading: 'Seeding', forcedUP: 'Seeding', forcedDL: 'Downloading',
+  stalledDL: 'Stalled', metaDL: 'Fetching metadata', checkingDL: 'Checking', checkingUP: 'Checking', queuedDL: 'Queued' };
+async function loadTorrents() {
+  let d;
+  try { d = await api('/api/torrents'); } catch (e) { d = { error: e.message }; }
+  const el = $('#torrents');
+  if (d.error) { el.innerHTML = `<p class="error">${esc(d.error)}</p>`; $('#tor-count').textContent = '–'; $('#tor-speed').textContent = ''; return; }
+  $('#tor-count').textContent = d.torrents.length;
+  $('#tor-speed').innerHTML = `${icon('down', 13)} ${speed(d.dl)} &nbsp; ${icon('up', 13)} ${speed(d.up)}`;
+  el.innerHTML = d.torrents.length ? d.torrents.slice(0, 8).map((t) => {
+    const done = t.progress >= 1, pct = Math.floor(t.progress * 1000) / 10;
+    const eta = !done && t.eta > 0 && t.eta < 8640000 ? ` · ${dur(t.eta)} left` : '';
+    return `<div class="torrent"><div class="resource-title"><strong title="${esc(t.name)}">${esc(t.name)}</strong><span>${pct}<small>%</small></span></div>` +
+      `<div class="progress-track"><div style="width:${pct}%;background:${done ? '#70a994' : '#6b8fd6'}"></div></div>` +
+      `<div class="resource-detail"><span>${esc(TSTATE[t.state] || t.state)} · ${mem(t.size)}${eta}</span>` +
+      `<span>↓ ${speed(t.dlspeed)} · ↑ ${speed(t.upspeed)}</span></div></div>`;
+  }).join('') : '<p class="empty">No active torrents.</p>';
+}
+loadTorrents();
+setInterval(loadTorrents, 5000);

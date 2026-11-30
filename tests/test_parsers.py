@@ -173,3 +173,14 @@ def test_boso_streak():
     assert r["weeks"][-1][-1] == {"date": "2026-11-30", "count": 5, "level": 1}
     assert date.fromisoformat(r["weeks"][0][0]["date"]).weekday() == 6  # grid starts on Sunday
     assert boso_stats({"2026-11-28": 20}, 20, today)["current"] == 0  # missed yesterday -> broken
+
+
+def test_map_qbit_whitelists_and_sorts():
+    from integrations import map_qbit
+    r = map_qbit([
+        {"name": "a", "state": "uploading", "progress": 1, "dlspeed": 0, "upspeed": 10, "save_path": "/secret", "hash": "x"},
+        {"name": "b", "state": "downloading", "progress": 0.5, "dlspeed": 500, "upspeed": 0},
+    ])
+    assert [t["name"] for t in r["torrents"]] == ["b", "a"]
+    assert "save_path" not in r["torrents"][0] and "hash" not in r["torrents"][1]
+    assert (r["dl"], r["up"]) == (500, 10)

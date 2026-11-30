@@ -34,6 +34,10 @@ boso:
 # target: unit name | pm2 process name | container name | [host:]port
 # user: true = systemd --user unit · url: optional link · sub: optional subtitle (default "type · target")
 # icon: cloud | dots | shield | wallet | server | grid (default: first letter) · color: tile tint
+# qbittorrent: active torrents card. Env: QBIT_USERNAME, QBIT_PASSWORD (the WebUI login)
+qbittorrent:
+  url: http://127.0.0.1:8080
+
 services:
   - {name: Cloudflared, type: systemd, target: cloudflared, sub: Tunnel & DNS, icon: cloud, color: "#f69b36"}
   - {name: Tailscale, type: systemd, target: snap.tailscale.tailscaled, sub: Private network, icon: dots, color: "#53575d"}   # snap install
@@ -44,3 +48,4 @@ services:
   - {name: Kantong, type: docker, target: kantong-money-1, url: "http://100.115.174.40:8090", sub: Finance tracker, icon: wallet, color: "#489b78"}
   - {name: Hermes, type: systemd, user: true, target: hermes-gateway, url: "http://100.115.174.40:9119", sub: AI agent gateway, icon: server, color: "#c08a4a"}
   - {name: Nanobot, type: systemd, user: true, target: nanobot-gateway, url: "https://chat.mqdd.my.id", sub: AI assistant, icon: dots, color: "#6b8fd6"}
+  - {name: qBittorrent, type: systemd, target: qbittorrent, url: "http://100.115.174.40:8080", sub: Torrent client, icon: down, color: "#4a8fd6"}
