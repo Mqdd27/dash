@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Server Dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="host">
+    <h1 id="host">—</h1>
+    <span class="muted" id="uptime"></span>
+  </div>
+  <div class="meta">
+    <span title="Load average 1 / 5 / 15 min">load <b id="load">—</b></span>
+    <span id="clock"></span>
+    <span id="updated" class="pill">connecting…</span>
+  </div>
+</header>
+<div id="auth" class="banner" hidden>Unauthorized. Open <code>/#token=YOUR_TOKEN</code> once to save the token in this browser.</div>
+
+<main>
+  <section class="row1">
+    <article class="card">
+      <h2>Server Stats</h2>
+      <div id="server"></div>
+      <details class="cores"><summary>Per-core CPU</summary><div id="cores"></div></details>
+    </article>
+
+    <article class="card">
+      <h2>Services</h2>
+      <div id="services"></div>
+    </article>
+
+    <article class="card">
+      <h2>Top Apps
+        <span class="seg" role="group" aria-label="Sort by">
+          <button data-sort="cpu" class="on">CPU</button><button data-sort="mem">RAM</button>
+        </span>
+      </h2>
+      <ol id="top" class="top-list"></ol>
+    </article>
+  </section>
+
+  <article class="card" id="stats-card">
+    <h2>
+      <span class="seg" role="tablist">
+        <button data-tab="gh" class="on">GitHub</button><button data-tab="kantong">Kantong</button><button data-tab="boso">boso streaks</button>
+      </span>
+      <button id="more" class="link">Show more</button>
+    </h2>
+    <div data-pane="gh">
+      <p id="gh-total" class="muted">Loading GitHub…</p>
+      <div class="hm-wrap"><div id="heatmap"></div></div>
+      <div id="gh-summary" class="chips"></div>
+      <div id="gh-more" hidden></div>
+    </div>
+    <div data-pane="kantong" hidden>
+      <!-- TODO(kantong): fetch from Kantong API (container kantong-money-1, http://100.115.174.40:8090)
+           through a backend proxy endpoint; API key goes in the service env file, never here. -->
+      <p class="muted">Kantong stats: not wired yet.</p>
+    </div>
+    <div data-pane="boso" hidden>
+      <!-- TODO(boso): backend endpoint reading streaks from Turso (libsql); credentials via env file. -->
+      <p class="muted">boso streaks: not wired yet.</p>
+    </div>
+  </article>
+
+  <details class="card" id="activity" open>
+    <summary><h2>Contribution activity</h2></summary>
+    <div class="act-head">
+      <span id="act-title" class="muted"></span>
+      <input type="month" id="month" aria-label="Month">
+    </div>
+    <div id="timeline"></div>
+  </details>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

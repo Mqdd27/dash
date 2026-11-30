@@ -1,0 +1,20 @@
+# User-level unit: no sudo needed to run the app.
+# Install:  cp dashboard.service ~/.config/systemd/user/ && systemctl --user daemon-reload
+#           systemctl --user enable --now dashboard
+# Survive logout/reboot: loginctl enable-linger mqdd
+[Unit]
+Description=mqdd server dashboard (read-only)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/dash
+# Optional: DASHBOARD_TOKEN=... (chmod 600 this file)
+EnvironmentFile=-%h/.config/dashboard.env
+ExecStart=%h/dash/.venv/bin/python backend/app.py
+# The Tailscale IP may not exist yet at boot; bind fails, systemd retries.
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
