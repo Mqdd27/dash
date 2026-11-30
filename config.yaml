@@ -1,6 +1,6 @@
 # Dashboard config. Restart the service after editing.
 
-bind: 100.115.174.40   # Tailscale IP, or 127.0.0.1 behind nginx. 0.0.0.0 / :: are refused.
+bind: 127.0.0.1        # localhost only; reached through the Cloudflare tunnel. 0.0.0.0 / :: are refused.
 port: 8787
 interval: 3            # seconds between metric collections
 stale_after: 15        # UI shows a STALE badge when data is older than this
