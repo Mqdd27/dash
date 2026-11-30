@@ -7,10 +7,10 @@ Description=mqdd server dashboard (read-only)
 After=network-online.target
 
 [Service]
-WorkingDirectory=%h/dash
+WorkingDirectory=/opt/dash
 # Optional: DASHBOARD_TOKEN=... (chmod 600 this file)
 EnvironmentFile=-%h/.config/dashboard.env
-ExecStart=%h/dash/.venv/bin/python backend/app.py
+ExecStart=/opt/dash/.venv/bin/python backend/app.py
 # The Tailscale IP may not exist yet at boot; bind fails, systemd retries.
 Restart=always
 RestartSec=5

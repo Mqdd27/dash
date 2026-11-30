@@ -12,7 +12,8 @@ config.yaml · dashboard.service
 ## Setup (on `mqdd`, as user `mqdd`, no sudo)
 
 ```bash
-git clone <repo> ~/dash && cd ~/dash
+sudo install -d -o mqdd -g mqdd /opt/dash   # one-time; the only sudo step
+git clone git@github.com:Mqdd27/dash.git /opt/dash && cd /opt/dash
 python3 -m venv .venv          # if this fails: sudo apt install python3-venv
 .venv/bin/pip install -r backend/requirements.txt
 .venv/bin/pytest -q tests
@@ -30,7 +31,7 @@ loginctl enable-linger mqdd       # keep it running after logout / at boot
 journalctl --user -u dashboard -f
 ```
 
-The unit expects the repo at `~/dash`. If it's somewhere else, edit `WorkingDirectory` and `ExecStart`.
+The unit expects the repo at `/opt/dash`. If it's somewhere else, edit `WorkingDirectory` and `ExecStart`.
 
 ## Permissions the user needs (all read-only, no root)
 
