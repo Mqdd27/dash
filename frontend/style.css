@@ -102,7 +102,7 @@ pre.logs {
 
 /* heatmap */
 .hm-wrap { overflow-x: auto; padding-bottom: 4px; }
-#heatmap { display: grid; grid-template-columns: 28px auto; gap: 4px 6px; width: max-content; font-size: 10px; color: var(--muted); }
+.heatmap { display: grid; grid-template-columns: 28px auto; gap: 4px 6px; width: max-content; font-size: 10px; color: var(--muted); }
 .hm-months, .hm-grid { display: grid; grid-auto-flow: column; grid-auto-columns: 11px; gap: 3px; }
 .hm-months { height: 14px; }
 .hm-months span { white-space: nowrap; }
@@ -118,6 +118,8 @@ pre.logs {
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .chip { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; min-width: 110px; }
 .chip b { display: block; font-size: 18px; font-weight: 600; }
+.chip.pos b { color: var(--ok); }
+.chip.neg b { color: var(--crit); }
 .chip span { font-size: 11px; color: var(--muted); }
 .chips-title { width: 100%; font-size: 12px; color: var(--muted); }
 #gh-more { margin-top: 14px; }

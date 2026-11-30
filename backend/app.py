@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 
 import collectors
 import github
+import integrations
 
 ROOT = Path(__file__).resolve().parent.parent
 with open(os.environ.get("DASHBOARD_CONFIG", ROOT / "config.yaml")) as f:
@@ -85,11 +86,27 @@ def service_logs(name: str):
     return {"lines": collectors.service_logs(s, CFG)}
 
 
+def valid_month(month):
+    if month and re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
+        return month
+    return datetime.now(ZoneInfo(TZ)).strftime("%Y-%m")
+
+
 @app.get("/api/github")
 def gh(month: Optional[str] = None):
-    if not month or not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
-        month = datetime.now(ZoneInfo(TZ)).strftime("%Y-%m")
-    return github.get(month, CFG.get("github", {}).get("cache_minutes", 15) * 60)
+    return github.get(valid_month(month), CFG.get("github", {}).get("cache_minutes", 15) * 60)
+
+
+@app.get("/api/kantong")
+def kantong(month: Optional[str] = None):
+    month, cfg = valid_month(month), CFG.get("kantong") or {}
+    return integrations.cached("kantong:" + month, 60, lambda: integrations.kantong(cfg, month))
+
+
+@app.get("/api/boso")
+def boso():
+    today, cfg = datetime.now(ZoneInfo(TZ)).date(), CFG.get("boso") or {}
+    return integrations.cached("boso", 300, lambda: integrations.boso(cfg, today))
 
 
 app.mount("/", StaticFiles(directory=ROOT / "frontend", html=True), name="static")

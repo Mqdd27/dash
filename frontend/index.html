@@ -52,19 +52,12 @@
     </h2>
     <div data-pane="gh">
       <p id="gh-total" class="muted">Loading GitHub…</p>
-      <div class="hm-wrap"><div id="heatmap"></div></div>
+      <div class="hm-wrap"><div id="heatmap" class="heatmap"></div></div>
       <div id="gh-summary" class="chips"></div>
       <div id="gh-more" hidden></div>
     </div>
-    <div data-pane="kantong" hidden>
-      <!-- TODO(kantong): fetch from Kantong API (container kantong-money-1, http://100.115.174.40:8090)
-           through a backend proxy endpoint; API key goes in the service env file, never here. -->
-      <p class="muted">Kantong stats: not wired yet.</p>
-    </div>
-    <div data-pane="boso" hidden>
-      <!-- TODO(boso): backend endpoint reading streaks from Turso (libsql); credentials via env file. -->
-      <p class="muted">boso streaks: not wired yet.</p>
-    </div>
+    <div data-pane="kantong" hidden><div id="kantong"><p class="muted">Loading Kantong…</p></div></div>
+    <div data-pane="boso" hidden><div id="boso"><p class="muted">Loading boso…</p></div></div>
   </article>
 
   <details class="card" id="activity" open>

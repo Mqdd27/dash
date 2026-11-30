@@ -173,14 +173,14 @@ document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click
   document.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
   document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== b.dataset.tab; });
   $('#more').hidden = b.dataset.tab !== 'gh';
+  if (b.dataset.tab === 'kantong') loadKantong();
+  if (b.dataset.tab === 'boso') loadBoso();
 }));
 $('#more').addEventListener('click', () => {
   const m = $('#gh-more');
   m.hidden = !m.hidden;
   $('#more').textContent = m.hidden ? 'Show more' : 'Show less';
 });
-// TODO(kantong): load Kantong stats from a backend endpoint into [data-pane=kantong].
-// TODO(boso): load boso streaks (Turso) from a backend endpoint into [data-pane=boso].
 
 // ---- GitHub
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -189,8 +189,14 @@ const nowMonth = () => fmtTime(Date.now(), { year: 'numeric', month: '2-digit' }
 
 function renderHeatmap(g) {
   $('#gh-total').innerHTML = `<b>${g.total.toLocaleString()}</b> contributions in the last year · <a href="https://github.com/${esc(g.login)}" target="_blank" rel="noopener">@${esc(g.login)}</a>`;
+  $('#heatmap').innerHTML = heatmapHTML(g.weeks, 'contribution');
+  const wrap = $('#heatmap').parentElement; wrap.scrollLeft = wrap.scrollWidth;
+}
+
+// weeks: [[{date, count, level 0-4}]], first week may start mid-week
+function heatmapHTML(weeks, unit) {
   let cells = '', months = '', lastMonth = -1, lastLabelCol = -9;
-  g.weeks.forEach((w, col) => {
+  weeks.forEach((w, col) => {
     if (col === 0) cells += '<i class="pad"></i>'.repeat(new Date(w[0].date + 'T00:00:00Z').getUTCDay());
     const mo = +w[0].date.slice(5, 7) - 1;
     if (mo !== lastMonth && col - lastLabelCol > 2) {
@@ -198,14 +204,47 @@ function renderHeatmap(g) {
       lastLabelCol = col;
     }
     lastMonth = mo;
-    cells += w.map((d) => `<i class="l${d.level}" title="${d.count} contribution${d.count === 1 ? '' : 's'} on ${d.date}"></i>`).join('');
+    cells += w.map((d) => `<i class="l${d.level}" title="${unit === 'XP' ? d.count + ' XP' : plural(d.count, unit)} on ${d.date}"></i>`).join('');
   });
-  $('#heatmap').innerHTML =
-    `<span></span><div class="hm-months">${months}</div>` +
+  return `<span></span><div class="hm-months">${months}</div>` +
     `<div class="hm-days"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div>` +
     `<div class="hm-grid">${cells}</div>` +
     `<div class="hm-legend">Less ${[0, 1, 2, 3, 4].map((l) => `<i style="background:var(--hm${l})"></i>`).join('')} More</div>`;
-  const wrap = $('.hm-wrap'); wrap.scrollLeft = wrap.scrollWidth;
+}
+
+// ---- Kantong (monthly money summary, IDR)
+const idr = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+async function loadKantong() {
+  const el = $('#kantong');
+  let k;
+  try { k = await api('/api/kantong'); } catch (e) { k = { error: e.message }; }
+  if (k.error) { el.innerHTML = `<p class="error">${esc(k.error)}</p>`; return; }
+  const max = Math.max(1, ...k.top.map((c) => c.total));
+  el.innerHTML =
+    `<div class="chips"><div class="chips-title">${monthName(k.month)}</div>` +
+    [['In', k.in, 'pos'], ['Out', k.out, ''], ['Net', k.net, k.net < 0 ? 'neg' : 'pos']]
+      .map(([n, v, c]) => `<div class="chip ${c}"><b>${idr.format(v)}</b><span>${n}</span></div>`).join('') + '</div>' +
+    (k.top.length
+      ? `<div class="chips-title" style="margin-top:14px">Top spending</div><div class="tl-rows">` + k.top.map((c) =>
+        `<div class="tl-row"><span class="nm">${esc(c.category || 'Uncategorized')}</span><span class="cbar">${idr.format(c.total)} · ${plural(c.count, 'transaction')}` +
+        `<span class="bar"><i class="warn" style="width:${(c.total / max) * 100}%"></i></span></span></div>`).join('') + '</div>'
+      : '<p class="empty">No spending this month.</p>');
+}
+
+// ---- boso (learning streak, from Turso)
+async function loadBoso() {
+  const el = $('#boso');
+  let b;
+  try { b = await api('/api/boso'); } catch (e) { b = { error: e.message }; }
+  if (b.error) { el.innerHTML = `<p class="error">${esc(b.error)}</p>`; return; }
+  const goalMet = b.today >= b.goal;
+  el.innerHTML =
+    `<div class="chips" style="margin:0 0 14px">` +
+    [['🔥 ' + plural(b.current, 'day'), 'Current streak'], [plural(b.longest, 'day'), 'Longest streak'],
+      [`${b.today} / ${b.goal} XP`, goalMet ? 'Today · goal met' : 'Today · goal not met yet'], [b.year_xp.toLocaleString() + ' XP', 'Last 12 months']]
+      .map(([v, n]) => `<div class="chip"><b>${v}</b><span>${n}</span></div>`).join('') + '</div>' +
+    `<div class="hm-wrap"><div class="heatmap">${heatmapHTML(b.weeks, 'XP')}</div></div>`;
+  const wrap = el.querySelector('.hm-wrap'); wrap.scrollLeft = wrap.scrollWidth;
 }
 
 function renderSummary(g) {

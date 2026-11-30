@@ -3,9 +3,9 @@
 A read-only dashboard for the home server, accessed over Tailscale only. It uses FastAPI and psutil on the backend and vanilla JS on the frontend, with no build step.
 
 ```
-backend/   app.py (API, 3s collector loop, token check) · collectors.py · github.py
+backend/   app.py (API, 3s collector loop, token check) · collectors.py · github.py · integrations.py (Kantong, boso)
 frontend/  index.html · style.css · app.js (polls /api/stats every 3s)
-tests/     test_parsers.py (pm2 JSON, systemctl, docker, battery, GitHub mapping)
+tests/     test_parsers.py (pm2 JSON, systemctl, docker, battery, GitHub, Kantong, boso)
 config.yaml · dashboard.service
 ```
 
@@ -110,8 +110,23 @@ The user service has `HOME` set, so gh reads `~/.config/gh/hosts.yml`. If `gh au
 - Run `gh auth login --insecure-storage`, which stores the token in hosts.yml (readable only by you).
 - Put `GH_TOKEN=...` in `~/.config/dashboard.env` (chmod 600).
 
+## Kantong and boso tabs
+
+Both tabs load when you open them. Their secrets go in `~/.config/dashboard.env` (chmod 600), next to `DASHBOARD_TOKEN`:
+
+```bash
+KANTONG_TOKEN=...            # same value as API_TOKEN in Kantong's .env
+TURSO_DATABASE_URL=libsql://<db>.turso.io
+TURSO_AUTH_TOKEN=...         # a read-only token is enough: turso db tokens create <db> --read-only
+BOSO_EMAIL=...               # optional; defaults to the first boso account
+```
+
+- **Kantong** calls `GET <kantong.url>/api/summary?month=YYYY-MM` (cached 60s). It shows money in, out and net for the month, plus the top 5 spending categories.
+- **boso** runs one SQL query on Turso (cached 5 min). It sums the `activity` docs in `sync_docs` per day, then computes the current and longest streak the same way boso's own `stats.ts` does. It also shows today's XP against the goal and a 12-month heatmap. `boso.daily_goal` in config.yaml must match the daily goal set in the boso app, because that setting lives only in the browser.
+
+Restart after editing the env file: `systemctl --user restart dashboard`.
+
 ## Next steps
 
-1. **Kantong stats**: add `GET /api/kantong` in `backend/app.py` to proxy to `http://100.115.174.40:8090` (container `kantong-money-1`). Read its API key from `KANTONG_API_KEY` in `~/.config/dashboard.env`. Cache the response for about 60 seconds and render it into `[data-pane=kantong]` (see `TODO(kantong)` in index.html and app.js).
-2. **boso streaks**: add `GET /api/boso`, which reads from Turso through its HTTP API (`TURSO_URL` and `TURSO_TOKEN` from the env file). Return only the streak numbers and render them into `[data-pane=boso]` (see `TODO(boso)`).
-3. Confirm OpenCloud's port in `config.yaml` (it's currently `9200`).
+1. Confirm OpenCloud's port in `config.yaml` (it's currently `9200`).
+2. Optionally add Kantong budget bars from `GET /api/budget` (spent vs limit per category).

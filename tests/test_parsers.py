@@ -138,3 +138,38 @@ def test_github_mapping():
 def test_github_errors():
     assert "not installed" in gh_error(127, "gh not found")
     assert "gh auth login" in gh_error(4, "To get started with GitHub CLI, please run:  gh auth login")
+
+
+# ---------------- Kantong / boso
+
+from datetime import date  # noqa: E402
+
+from integrations import boso_stats, map_kantong, turso_rows  # noqa: E402
+
+
+def test_kantong_mapping():
+    s = {"month": "2026-11-01", "in": 100, "out": 70, "net": 30, "by_category": [
+        {"type": "in", "category": "Salary", "total": 100, "count": 1},
+        {"type": "out", "category": "Rent", "total": 50, "count": 1},
+        {"type": "out", "category": "Food", "total": 20, "count": 9}]}
+    r = map_kantong(s, top=5)
+    assert r["month"] == "2026-11" and r["net"] == 30
+    assert [c["category"] for c in r["top"]] == ["Rent", "Food"]  # income excluded
+
+
+def test_turso_rows():
+    resp = {"results": [{"type": "ok", "response": {"type": "execute", "result": {"rows": [
+        [{"type": "text", "value": "2026-11-29"}, {"type": "integer", "value": "25"}],
+        [{"type": "text", "value": "2026-11-30"}, {"type": "null"}]]}}}, {"type": "ok"}]}
+    assert turso_rows(resp) == [["2026-11-29", "25"], ["2026-11-30", None]]
+
+
+def test_boso_streak():
+    today = date(2026, 11, 30)
+    totals = {"2026-11-27": 20, "2026-11-28": 30, "2026-11-29": 25, "2026-11-30": 5,  # today not met yet
+              "2026-10-01": 20, "2026-10-02": 20, "2026-10-03": 20, "2026-10-04": 20}
+    r = boso_stats(totals, goal=20, today=today)
+    assert r["current"] == 3 and r["longest"] == 4 and r["today"] == 5
+    assert r["weeks"][-1][-1] == {"date": "2026-11-30", "count": 5, "level": 1}
+    assert date.fromisoformat(r["weeks"][0][0]["date"]).weekday() == 6  # grid starts on Sunday
+    assert boso_stats({"2026-11-28": 20}, 20, today)["current"] == 0  # missed yesterday -> broken

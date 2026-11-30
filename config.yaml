@@ -20,6 +20,15 @@ disks:
 github:
   cache_minutes: 15
 
+# Kantong: GET <url>/api/summary. Token = Kantong's API_TOKEN, set as KANTONG_TOKEN in ~/.config/dashboard.env
+kantong:
+  url: http://100.115.174.40:8090
+
+# boso: reads activity from Turso. Env: TURSO_DATABASE_URL, TURSO_AUTH_TOKEN, optional BOSO_EMAIL
+# (defaults to the first account). daily_goal must match the goal set in the boso app.
+boso:
+  daily_goal: 20
+
 # type: systemd | pm2 | docker | tcp
 # target: unit name | pm2 process name | container name | [host:]port
 # url: optional link shown in the expanded row

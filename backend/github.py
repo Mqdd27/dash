@@ -1,10 +1,9 @@
 """GitHub contributions via `gh api graphql`. gh holds the token; we never read or log it."""
 import json
-import threading
-import time
 from datetime import datetime, timezone
 
 from collectors import run
+from integrations import cached
 
 QUERY = """
 query($from: DateTime!, $to: DateTime!) {
@@ -31,9 +30,6 @@ query($from: DateTime!, $to: DateTime!) {
 """
 
 LEVELS = {"NONE": 0, "FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2, "THIRD_QUARTILE": 3, "FOURTH_QUARTILE": 4}
-
-_cache = {}
-_lock = threading.Lock()
 
 
 def _group(items, kind):
@@ -111,11 +107,4 @@ def fetch(month):
 
 
 def get(month, ttl):
-    """Cached per month. Errors are cached 60s so a logged-out gh isn't hammered."""
-    with _lock:  # also serialises fetches = simple rate limit
-        hit = _cache.get(month)
-        if hit and time.time() - hit[0] < hit[1]:
-            return hit[2]
-        data = fetch(month)
-        _cache[month] = (time.time(), 60 if "error" in data else ttl, data)
-        return data
+    return cached("github:" + month, ttl, lambda: fetch(month))
