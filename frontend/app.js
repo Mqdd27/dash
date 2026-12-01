@@ -28,6 +28,7 @@ const ICONS = {
   cloud: '<path d="M6 18h13a4 4 0 0 0 0-8 6 6 0 0 0-11-2 5 5 0 0 0-2 10Z"/>',
   down: '<path d="M12 4v14m-6-6 6 6 6-6"/>',
   up: '<path d="M12 20V6m-6 6 6-6 6 6"/>',
+  heart: '<path d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9Z"/>',
   moon: '<path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   shield: '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/>',
@@ -365,16 +366,16 @@ function showError(msg) {
 
 async function loadTab(force) {
   const t = tab, month = nowMonth();
-  const url = { gh: '/api/github?month=' + month, kantong: '/api/kantong?month=' + month, boso: '/api/boso', torrents: '/api/torrents' }[t];
+  const url = { gh: '/api/github?month=' + month, kantong: '/api/kantong?month=' + month, boso: '/api/boso', torrents: '/api/torrents', health: '/api/mhealth' }[t];
   if (force || !tabCache[t]) {
     try { tabCache[t] = await api(url); } catch (e) { tabCache[t] = { error: e.message }; }
   }
   if (t !== tab) return; // user switched tabs meanwhile
   const d = tabCache[t];
-  setLink(t === 'gh' ? d.login && `https://github.com/${d.login}` : t === 'kantong' ? META.kantong_url : t === 'boso' ? META.boso_url : null,
-    t === 'gh' ? '@' + d.login : t === 'kantong' ? 'Open Kantong' : 'Open Boso');
+  setLink(t === 'gh' ? d.login && `https://github.com/${d.login}` : t === 'kantong' ? META.kantong_url : t === 'boso' ? META.boso_url : t === 'health' ? META.mhealth_url : null,
+    t === 'gh' ? '@' + d.login : t === 'kantong' ? 'Open Kantong' : t === 'health' ? 'Open MHealth' : 'Open Boso');
   if (d.error) return showError(d.error);
-  ({ gh: renderGithub, kantong: renderKantong, boso: renderBoso, torrents: renderTorrents })[t](d);
+  ({ gh: renderGithub, kantong: renderKantong, boso: renderBoso, torrents: renderTorrents, health: renderHealth })[t](d);
   scrollHeatmapEnd();
 }
 
@@ -564,4 +565,18 @@ function foldersHTML(i, d) {
     `<div><span title="${esc(d.path.replace(/\/$/, '') + '/' + x.name)}">${esc(x.name)}</span>${meter([[(x.bytes / d.used) * 100, RES_COLORS.Storage]])}<b>${bytes(x.bytes)}</b></div>`).join('') + '</div>' +
     `<p class="scan-note">Scanned ${ago ? ago + ' min ago' : 'just now'}` +
     (f.denied ? ` · ${plural(f.denied, 'folder')} not readable without root, so totals may be a bit low` : '') + '.</p>';
+}
+
+// ---- mhealth: Apple Health steps + sleep (numbers computed server-side the same way mhealth does)
+const hm = (m) => (m == null ? '—' : `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).padStart(2, '0')}m`);
+function renderHealth(h) {
+  $('#tab-title').innerHTML = `<div><strong>${h.today_steps.toLocaleString()}</strong><span>steps today · goal ${h.step_goal.toLocaleString()}</span></div>`;
+  $('#tab-body').innerHTML = heatmapHTML(h.weeks, 'step');
+  const n = h.last_night;
+  const synced = h.last_sync ? fmtTime(Date.parse(h.last_sync), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never';
+  $('#tab-stats').innerHTML =
+    stat('activity', h.avg_steps_7 != null ? h.avg_steps_7.toLocaleString() : '—', `Avg steps, 7 days · goal hit ${h.goal_hits_7}×`) +
+    stat('moon', hm(n?.asleep), n ? `Last night · ${n.bed}–${n.wake}` : 'Last night · no data') +
+    stat('clock', hm(h.avg_sleep_7), `Avg sleep, 7 nights · goal ${hm(h.sleep_goal)}`) +
+    stat('refresh', esc(synced), 'Last sync from iPhone');
 }

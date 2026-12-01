@@ -34,6 +34,11 @@ boso:
 # target: unit name | pm2 process name | container name | [host:]port
 # user: true = systemd --user unit · url: optional link · sub: optional subtitle (default "type · target")
 # icon: cloud | dots | shield | wallet | server | grid (default: first letter) · color: tile tint
+# mhealth: Apple Health steps + sleep tab. Env: MHEALTH_USER, MHEALTH_PASS (its AUTH_USER/AUTH_PASS)
+mhealth:
+  url: http://127.0.0.1:8095
+  # link: https://health.example.com   # optional "Open MHealth" link on the tab
+
 # qbittorrent: active torrents card. Env: QBIT_USERNAME, QBIT_PASSWORD (the WebUI login)
 qbittorrent:
   url: http://127.0.0.1:8080

@@ -8,6 +8,7 @@ import os
 import socket
 import threading
 import time
+import urllib.error
 import urllib.request
 
 log = logging.getLogger("dashboard.alerts")
@@ -65,7 +66,14 @@ def send(text):
     try:
         urllib.request.urlopen(req, timeout=10).close()
         return True
-    except Exception as e:  # never log the URL: it contains the token
+    except urllib.error.HTTPError as e:  # Telegram's reason, e.g. "chat not found"; never the URL (has the token)
+        try:
+            reason = json.load(e).get("description")
+        except Exception:
+            reason = None
+        log.warning("telegram send failed: HTTP %s %s", e.code, reason or "")
+        return False
+    except Exception as e:
         log.warning("telegram send failed: %s", type(e).__name__)
         return False
 
@@ -86,5 +94,6 @@ class Alerter:
 if __name__ == "__main__":
     import sys
     if "--test" in sys.argv:
+        logging.basicConfig(format="%(message)s")
         print("sent" if send("✅ Test alert from the dashboard") else
-              "not sent: set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (and check the bot can message the chat)")
+              "not sent (reason above): TELEGRAM_CHAT_ID must be your numeric id, and you must message the bot first")

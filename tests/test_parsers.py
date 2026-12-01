@@ -215,3 +215,23 @@ def test_alert_problems():
             "system": {"disks": [{"path": "/data", "percent": 97.3, "used": 97, "total": 100}], "battery": None, "cpu": {"temp": 50}}}
     p = problems(snap, {"thresholds": {"crit": 95}})
     assert set(p) == {"svc:B", "disk:/data"} and "exit 1" in p["svc:B"]
+
+
+def test_mhealth_stats_dedupes_sources_and_groups_nights():
+    from datetime import date
+    from zoneinfo import ZoneInfo
+    from integrations import mhealth_stats
+    data = {"config": {"stepGoal": 1000, "sleepGoalMin": 480}, "lastSync": {"at": "x"},
+            "steps": [  # same hour from iPhone and Watch: keep the bigger, don't add
+                {"start": "2026-12-01T01:00:00Z", "end": "2026-12-01T02:00:00Z", "value": "600", "source": "iPhone"},
+                {"start": "2026-12-01T01:00:00Z", "end": "2026-12-01T02:00:00Z", "value": "700", "source": "Apple Watch"},
+                {"start": "2026-12-01T03:00:00Z", "end": "2026-12-01T04:00:00Z", "value": "400", "source": "iPhone"}],
+            "sleep": [  # 23:00-03:00 WIB = night of Dec 1; the iPhone copy (no stages) is ignored
+                {"start": "2026-11-30T16:00:00Z", "end": "2026-11-30T18:00:00Z", "value": "Asleep Core", "source": "Watch"},
+                {"start": "2026-11-30T18:00:00Z", "end": "2026-11-30T18:30:00Z", "value": "Awake", "source": "Watch"},
+                {"start": "2026-11-30T18:30:00Z", "end": "2026-11-30T20:00:00Z", "value": "Asleep Deep", "source": "Watch"},
+                {"start": "2026-11-30T16:00:00Z", "end": "2026-11-30T20:00:00Z", "value": "Asleep", "source": "iPhone"}]}
+    r = mhealth_stats(data, ZoneInfo("Asia/Jakarta"), date(2026, 12, 1))
+    assert r["today_steps"] == 1100 and r["goal_hits_7"] == 1
+    assert r["last_night"] == {"date": "2026-12-01", "asleep": 210, "bed": "23:00", "wake": "03:00"}
+    assert r["weeks"][-1][-1] == {"date": "2026-12-01", "count": 1100, "level": 4}

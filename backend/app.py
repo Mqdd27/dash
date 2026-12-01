@@ -84,7 +84,8 @@ def stats():
         "age": time.time() - s["updated"] if s["updated"] else None,
         "meta": {"stale_after": CFG.get("stale_after", 15), "timezone": TZ,
                  "interval": CFG.get("interval", 3), **CFG.get("thresholds", {"warn": 85, "crit": 95}),
-                 "kantong_url": (CFG.get("kantong") or {}).get("url"), "boso_url": (CFG.get("boso") or {}).get("url")},
+                 "kantong_url": (CFG.get("kantong") or {}).get("url"), "boso_url": (CFG.get("boso") or {}).get("url"),
+                 "mhealth_url": (CFG.get("mhealth") or {}).get("link")},
     }
 
 
@@ -125,6 +126,12 @@ def disk_folders(i: int):
     if not 0 <= i < len(disks):  # only configured mounts, never a path from the client
         raise HTTPException(404, "unknown disk")
     return collectors.biggest_folders(disks[i]["path"])
+
+
+@app.get("/api/mhealth")
+def mhealth():
+    tz = ZoneInfo(TZ)
+    return integrations.cached("mhealth", 300, lambda: integrations.mhealth(CFG.get("mhealth") or {}, tz, datetime.now(tz).date()))
 
 
 @app.get("/api/torrents")
