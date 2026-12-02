@@ -403,3 +403,9 @@ button.resource:hover { background: var(--line-soft); }
 @media (max-width: 700px) { .core-grid { grid-template-columns: 1fr; } .proc-list > div { grid-template-columns: 100px 1fr 46px; } }
 .folder-list > div { grid-template-columns: 150px 1fr 64px; }
 .scan-note { font-size: 11px; color: var(--muted); margin-top: 10px; }
+/* phones: tab strip scrolls sideways instead of clipping; tighter dialogs */
+.contribution-tabs { overflow-x: auto; scrollbar-width: none; }
+.contribution-tabs::-webkit-scrollbar { display: none; }
+.contribution-tabs button { flex-shrink: 0; white-space: nowrap; }
+.modal { max-height: calc(100dvh - 32px); }
+@media (max-width: 700px) { .modal { padding: 22px 18px; } }
