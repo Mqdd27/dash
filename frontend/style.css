@@ -176,8 +176,7 @@ h1 { font-size: 29px; font-weight: 700; letter-spacing: -1.3px; line-height: 1.3
 .contribution-card { margin-bottom: 0; }
 .contribution-header { height: 56px; border-bottom: 1px solid #eef0ed; padding: 0 23px; display: flex; align-items: center; justify-content: space-between; }
 .contribution-tabs { display: flex; height: 100%; gap: 26px; }
-.contribution-tabs button { height: 100%; display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; color: #6b6f6b; border-bottom: 2px solid transparent; padding: 0; }
-.contribution-tabs button svg { margin-left: -1px; } /* icon viewBox has ~1px blank edge; keeps the active line flush with the drawn icon */
+.contribution-tabs button { height: 100%; display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; color: #6b6f6b; border-bottom: 2px solid transparent; padding: 0 5px 0 3px; } /* extra right side: icons already carry ~2px blank on the left */
 .contribution-tabs button.active { border-bottom-color: #759379; color: #536950; }
 .subtle-link { display: flex; align-items: center; gap: 7px; color: #646b64; font-size: 12px; }
 .subtle-link:hover { color: #497255; }
